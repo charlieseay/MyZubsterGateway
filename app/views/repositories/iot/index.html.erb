@@ -1,0 +1,69 @@
+
+<% # This view displays a list of IoT readings for a specific repository. %>
+<% # It assumes that `@repository` (a Repository object) and `@iot_readings` %>
+<% # (an ActiveRecord_Relation of IoTReading objects) are set by the corresponding controller. %>
+
+<div class="container-xl pt-4">
+  <div class="d-flex flex-justify-between flex-wrap">
+    <h2 class="h3">IoT Readings for <%= @repository.full_name %></h2>
+    <div class="d-flex flex-items-center">
+      <a href="<%= repository_settings_path(@repository) rescue '#' %>" class="btn btn-sm btn-outline mr-2">
+        Configure IoT Devices
+      </a>
+      <a href="https://docs.github.com/en/rest/guides/getting-started-with-the-rest-api" class="btn btn-sm btn-primary" target="_blank" rel="noopener noreferrer">
+        API Documentation
+      </a>
+    </div>
+  </div>
+
+  <div class="Box mt-4">
+    <% if @iot_readings.any? %>
+      <div class="Box-header">
+        <h3 class="Box-title">Recent Readings</h3>
+      </div>
+      <div class="Box-body p-0">
+        <div class="flash flash-warn p-3 text-small">
+          This data is experimental and provided by external IoT devices. It may not be validated.
+        </div>
+        <table class="Box-table table-fixed">
+          <thead>
+            <tr>
+              <th style="width: 20%;">Recorded At</th>
+              <th style="width: 80%;">Payload</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @iot_readings.each do |reading| %>
+              <tr>
+                <td>
+                  <%= time_ago_in_words(reading.recorded_at) %> ago
+                  <div class="text-small text-gray-light"><%= l(reading.recorded_at, format: :short) %></div>
+                </td>
+                <td>
+                  <pre class="f6 text-mono color-fg-default p-2 border rounded-1 overflow-auto" style="max-height: 150px;"><%= JSON.pretty_generate(reading.payload) %></pre>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="Box-footer text-small text-gray-light">
+        Displaying <%= @iot_readings.count %> of <%= @repository.iot_readings.count %> total readings.
+        <% # Add pagination links here if @iot_readings were paginated %>
+      </div>
+    <% else %>
+      <div class="Box-body p-4 text-center text-gray">
+        No IoT readings found for this repository yet.
+        <p class="mt-2">
+          Start by sending data to the API endpoint:
+          <code class="f6 text-mono d-block p-2 mt-2 rounded-1 bg-gray-light-mktg color-fg-default">
+            POST /api/v3/repos/<%= @repository.full_name %>/iot_readings
+          </code>
+        </p>
+        <p class="mt-2 text-small text-gray">
+          Ensure you have a Personal Access Token with 'repo' scope and use it for authentication.
+        </p>
+      </div>
+    <% end %>
+  </div>
+</div>
