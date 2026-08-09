@@ -1,13 +1,891 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>myzubster-frontend</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MyZubster" />
+  <title>MyZubster</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --primary: #6c63ff;
+      --primary-dark: #5a52d5;
+      --secondary: #ff6584;
+      --bg: #0f0f1a;
+      --bg-card: #1a1a2e;
+      --bg-card2: #16213e;
+      --text: #e0e0e0;
+      --text-muted: #888;
+      --border: #2a2a4a;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --danger: #f44336;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== SPLASH SCREEN ===== */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease;
+    }
+
+    #splash .logo {
+      font-size: 3rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #6c63ff, #ff6584);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1px;
+    }
+
+    #splash .tagline {
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    #splash .spinner {
+      margin-top: 40px;
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ===== MAIN APP ===== */
+    #app {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-bottom: 70px;
+    }
+
+    #app.visible {
+      display: flex;
+    }
+
+    /* ===== TOP BAR ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar .logo {
+      font-size: 1.4rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #6c63ff, #ff6584);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .topbar .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .topbar .btn-icon {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .topbar .btn-icon:hover {
+      background: var(--border);
+    }
+
+    .notification-badge {
+      position: relative;
+    }
+
+    .notification-badge::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 8px;
+      height: 8px;
+      background: var(--secondary);
+      border-radius: 50%;
+      border: 2px solid var(--bg-card);
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 8px 0;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-item .icon {
+      font-size: 1.4rem;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-item.active .icon {
+      transform: translateY(-2px);
+    }
+
+    /* ===== PAGES ===== */
+    .page {
+      display: none;
+      flex: 1;
+      padding: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    /* ===== HERO / STATS ===== */
+    .hero-card {
+      background: linear-gradient(135deg, #6c63ff20, #ff658420);
+      border: 1px solid #6c63ff40;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .hero-card .greeting {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+
+    .hero-card .username {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .hero-card .balance-label {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .hero-card .balance {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .hero-card .balance-xmr {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ===== STATS ROW ===== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    /* ===== QUICK ACTIONS ===== */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      color: var(--text);
+    }
+
+    .quick-action:active {
+      transform: scale(0.95);
+      background: var(--border);
+    }
+
+    .quick-action .qa-icon {
+      font-size: 1.6rem;
+    }
+
+    .quick-action .qa-label {
+      font-size: 0.65rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* ===== SECTION TITLE ===== */
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title .see-all {
+      color: var(--primary);
+      font-size: 0.75rem;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+
+    /* ===== OFFER ITEM ===== */
+    .offer-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .offer-item:active {
+      background: var(--border);
+    }
+
+    .offer-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .offer-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .offer-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .offer-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .offer-price {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    /* ===== BADGE ===== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-success { background: #4caf5020; color: var(--success); border: 1px solid #4caf5040; }
+    .badge-warning { background: #ff980020; color: var(--warning); border: 1px solid #ff980040; }
+    .badge-danger  { background: #f4433620; color: var(--danger);  border: 1px solid #f4433640; }
+    .badge-primary { background: #6c63ff20; color: var(--primary); border: 1px solid #6c63ff40; }
+
+    /* ===== SEARCH ===== */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .search-bar input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-bar .search-icon {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* ===== FILTER CHIPS ===== */
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+
+    .filter-chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    /* ===== PROFILE ===== */
+    .profile-header {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      color: white;
+      margin: 0 auto 12px;
+      border: 3px solid var(--primary);
+    }
+
+    .profile-name {
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    .profile-handle {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin: 16px 0;
+    }
+
+    .profile-stat {
+      background: var(--bg-card);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .profile-stat .value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .profile-stat .label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    /* ===== MENU LIST ===== */
+    .menu-list {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .menu-item:last-child {
+      border-bottom: none;
+    }
+
+    .menu-item:active {
+      background: var(--border);
+    }
+
+    .menu-item .mi-icon {
+      font-size: 1.2rem;
+      width: 28px;
+      text-align: center;
+    }
+
+    .menu-item .mi-label {
+      flex: 1;
+      font-size: 0.9rem;
+    }
+
+    .menu-item .mi-arrow {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    /* ===== TRANSACTIONS ===== */
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tx-item:last-child {
+      border-bottom: none;
+    }
+
+    .tx-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .tx-icon.in  { background: #4caf5020; }
+    .tx-icon.out { background: #f4433620; }
+    .tx-icon.pending { background: #ff980020; }
+
+    .tx-info { flex: 1; }
+    .tx-title { font-size: 0.88rem; font-weight: 600; }
+    .tx-date  { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    .tx-amount {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .tx-amount.in  { color: var(--success); }
+    .tx-amount.out { color: var(--danger); }
+    .tx-amount.pending { color: var(--warning); }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+    }
+
+    /* ===== TOAST ===== */
+    #toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      z-index: 9998;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (min-width: 480px) {
+      #app {
+        max-width: 480px;
+        margin: 0 auto;
+      }
+      .bottom-nav {
+        max-width: 480px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="logo">MyZubster</div>
+  <div class="tagline">Il tuo marketplace privato</div>
+  <div class="spinner"></div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">MyZubster</div>
+    <div class="actions">
+      <button class="btn-icon notification-badge" onclick="showToast('📬 Nessuna nuova notifica')">🔔</button>
+      <button class="btn-icon" onclick="navigateTo('profile')">👤</button>
+    </div>
+  </div>
+
+  <!-- ===== HOME PAGE ===== -->
+  <div class="page active" id="page-home">
+    <!-- Hero -->
+    <div class="hero-card">
+      <div class="greeting">Benvenuto 👋</div>
+      <div class="username" id="hero-username">Utente</div>
+      <div class="balance-label">Saldo Disponibile</div>
+      <div class="balance" id="hero-balance">0.000000 XMR</div>
+      <div class="balance-xmr" id="hero-balance-eur">≈ €0.00</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-orders">0</div>
+        <div class="stat-label">Ordini</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-offers">0</div>
+        <div class="stat-label">Offerte</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-rating">—</div>
+        <div class="stat-label">Rating</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section-title">Azioni rapide</div>
+    <div class="quick-actions">
+      <button class="quick-action" onclick="navigateTo('marketplace')">
+        <span class="qa-icon">🛒</span>
+        <span class="qa-label">Marketplace</span>
+      </button>
+      <button class="quick-action" onclick="navigateTo('orders')">
+        <span class="qa-icon">📦</span>
+        <span class="qa-label">Ordini</span>
+      </button>
+      <button class="quick-action" onclick="navigateTo('wallet')">
+        <span class="qa-icon">💰</span>
+        <span class="qa-label">Wallet</span>
+      </button>
+      <button class="quick-action" onclick="navigateTo('profile')">
+        <span class="qa-icon">⚙️</span>
+        <span class="qa-label">Profilo</span>
+      </button>
+    </div>
+
+    <!-- Recent Offers -->
+    <div class="section-title">
+      Offerte recenti
+      <span class="see-all" onclick="navigateTo('marketplace')">Vedi tutte →</span>
+    </div>
+    <div id="recent-offers">
+      <div class="offer-item">
+        <div class="offer-avatar">A</div>
+        <div class="offer-info">
+          <div class="offer-title">Sviluppo App Mobile React Native</div>
+          <div class="offer-meta">⭐ 4.9 · 23 recensioni</div>
+        </div>
+        <div class="offer-price">0.05 XMR</div>
+      </div>
+      <div class="offer-item">
+        <div class="offer-avatar" style="background: linear-gradient(135deg, #ff6584, #ff9800);">B</div>
+        <div class="offer-info">
+          <div class="offer-title">Design UI/UX Professionale</div>
+          <div class="offer-meta">⭐ 4.7 · 15 recensioni</div>
+        </div>
+        <div class="offer-price">0.02 XMR</div>
+      </div>
+      <div class="offer-item">
+        <div class="offer-avatar" style="background: linear-gradient(135deg, #4caf50, #00bcd4);">C</div>
+        <div class="offer-info">
+          <div class="offer-title">Consulenza Sicurezza Informatica</div>
+          <div class="offer-meta">⭐ 5.0 · 8 recensioni</div>
+        </div>
+        <div class="offer-price">0.08 XMR</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MARKETPLACE PAGE ===== -->
+  <div class="page" id="page-marketplace">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="Cerca offerte, servizi..." id="search-input" oninput="filterOffers(this.value)" />
+    </div>
+
+    <div class="filter-chips">
+      <div class="chip active" onclick="setFilter(this, 'all')">Tutti</div>
+      <div class="chip" onclick="setFilter(this, 'dev')">💻 Dev</div>
+      <div class="chip" onclick="setFilter(this, 'design')">🎨 Design</div>
+      <div class="chip" onclick="setFilter(this, 'security')">🔐 Security</div>
+      <div class="chip" onclick="setFilter(this, 'marketing')">📣 Marketing</div>
+      <div class="chip" onclick="setFilter(this, 'writing')">✍️ Writing</div>
+    </div>
+
+    <div class="section-title">Offerte disponibili</div>
+
+    <div id="offers-list">
+      <div class="offer-item" data-category="dev">
+        <div class="offer-avatar">A</div>
+        <div class="offer-info">
+          <div class="offer-title">Sviluppo App Mobile React Native</div>
+          <div class="offer-meta">⭐ 4.9 · 23 rec · <span class="badge badge-success">Attivo</span></div>
+        </div>
+        <div class="offer-price">0.05 XMR</div>
+      </div>
+      <div class="offer-item" data-category="design">
+        <div class="offer-avatar" style="background: linear-gradient(135deg, #ff6584, #ff9800);">B</div>
+        <div class="offer-info">
+          <div class="offer-title">Design UI/UX Professionale</div>
+          <div class="offer-meta">⭐ 4.7 · 15 rec · <span class="badge badge-success">Attivo</span></div>
+        </div>
+        <div class="offer-price">0.02 XMR</div>
+      </div>
+      <div class="offer-item" data-category="security">
+        <div class="offer-avatar" style="background: linear-gradient(135deg, #4caf50, #00bcd4);">C</div>
+        <div class="offer-info">
+          <div class="offer-title">Consulenza Sicurezza Informatica</div>
+          <div class="offer-meta">⭐ 5.0 · 8
