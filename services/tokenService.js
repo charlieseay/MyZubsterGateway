@@ -1,3 +1,4 @@
+
 const Token = require('../models/Token');
 const TokenHolding = require('../models/TokenHolding');
 const User = require('../models/User');
@@ -84,10 +85,111 @@ const purchaseTokens = async (userId, tokenId, amount, moneroTxid) => {
   return holding;
 };
 
+/**
+ * Trasferisce token da un utente a un altro
+ * @param {string} fromUserId - ID utente mittente
+ * @param {string} toUserId - ID utente destinatario
+ * @param {string} tokenId - ID del token
+ * @param {number} amount - Quantità da trasferire
+ * @returns {object} - { fromHolding, toHolding }
+ */
+const transferTokens = async (fromUserId, toUserId, tokenId, amount) => {
+  try {
+    if (!fromUserId || !toUserId || !tokenId) {
+      throw new Error('Parametri mancanti per il trasferimento');
+    }
+    if (!amount || amount <= 0) {
+      throw new Error('Importo non valido per il trasferimento');
+    }
+
+    // Verifica che il token esista e sia attivo
+    const token = await Token.findById(tokenId);
+    if (!token) throw new Error('Token non trovato');
+    if (token.status !== 'active') throw new Error('Token non disponibile per il trasferimento');
+
+    // Verifica che il mittente esista
+    const fromUser = await User.findById(fromUserId);
+    if (!fromUser) throw new Error('Utente mittente non trovato');
+
+    // Verifica che il destinatario esista
+    const toUser = await User.findById(toUserId);
+    if (!toUser) throw new Error('Utente destinatario non trovato');
+
+    // Recupera holding del mittente
+    const fromHolding = await TokenHolding.findOne({ user: fromUserId, token: tokenId });
+    if (!fromHolding) throw new Error('Il mittente non possiede questo token');
+
+    // Calcola importo disponibile (escludendo locked)
+    const availableAmount = fromHolding.amount - (fromHolding.lockedAmount || 0);
+    if (availableAmount < amount) {
+      throw new Error(`Saldo insufficiente. Disponibile: ${availableAmount}, Richiesto: ${amount}`);
+    }
+
+    // Decrementa dal mittente
+    fromHolding.amount -= amount;
+    await fromHolding.save();
+
+    // Incrementa al destinatario (crea holding se non esiste)
+    let toHolding = await TokenHolding.findOne({ user: toUserId, token: tokenId });
+    if (!toHolding) {
+      toHolding = new TokenHolding({
+        user: toUserId,
+        token: tokenId,
+        amount: 0,
+        lockedAmount: 0,
+        purchasePrice: token.tokenPrice || 0,
+        walletAddress: '0x0000000000000000000000000000000000000000'
+      });
+    }
+    toHolding.amount += amount;
+    await toHolding.save();
+
+    return { fromHolding, toHolding };
+  } catch (error) {
+    console.error('Errore in transferTokens:', error);
+    throw error;
+  }
+};
+
+/**
+ * Recupera il saldo wallet di un utente per tutti i token
+ * @param {string} userId - ID utente
+ * @returns {object} - Mappa tokenId -> saldo disponibile
+ */
+const getWalletBalance = async (userId) => {
+  try {
+    if (!userId) throw new Error('userId mancante');
+
+    const holdings = await TokenHolding.find({ user: userId }).populate('token');
+    const balance = {};
+
+    for (const holding of holdings) {
+      if (!holding.token) continue;
+      const tokenSymbol = holding.token.symbol || holding.token._id.toString();
+      balance[tokenSymbol] = {
+        tokenId: holding.token._id,
+        tokenName: holding.token.name,
+        symbol: holding.token.symbol,
+        total: holding.amount,
+        locked: holding.lockedAmount || 0,
+        available: holding.amount - (holding.lockedAmount || 0),
+        walletAddress: holding.walletAddress
+      };
+    }
+
+    return balance;
+  } catch (error) {
+    console.error('Errore in getWalletBalance:', error);
+    throw error;
+  }
+};
+
 module.exports = {
   getActiveTokens,
   getTokenById,
   getUserHoldings,
   createToken,
-  purchaseTokens
+  purchaseTokens,
+  transferTokens,
+  getWalletBalance
 };
