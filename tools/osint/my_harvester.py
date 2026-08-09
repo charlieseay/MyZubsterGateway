@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """
 My DeepWebHarvester - Scraping OSINT di siti onion
@@ -6,14 +7,20 @@ My DeepWebHarvester - Scraping OSINT di siti onion
 import re
 import json
 import time
+import argparse
+import os
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 
-TARGET = "http://awazonsnag7pv4jxhfeiw37nuibg3gibokou2sawcgucapt3d2tyggid.onion"
+# Target configurabile via argomento CLI o variabile d'ambiente
+DEFAULT_TARGET = os.environ.get('HARVESTER_TARGET', '')
 PROXY = {'http': 'socks5h://127.0.0.1:9050', 'https': 'socks5h://127.0.0.1:9050'}
 
 def harvest(url, depth=1):
+    if not url:
+        raise ValueError('Target URL is required. Use --target or set HARVESTER_TARGET env var.')
+    
     visited = set()
     results = {'pages': [], 'btc': [], 'xmr': [], 'links': []}
     
@@ -53,11 +60,25 @@ def harvest(url, depth=1):
     return results
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description='My DeepWebHarvester - OSINT scraping per siti onion')
+    parser.add_argument('--target', type=str, default=DEFAULT_TARGET,
+                        help='URL del sito onion da analizzare (es: http://example.onion)')
+    parser.add_argument('--depth', type=int, default=1,
+                        help='Profondità di crawling (default: 1)')
+    parser.add_argument('--output', type=str, default='/tmp/my_harvest.json',
+                        help='File di output JSON (default: /tmp/my_harvest.json)')
+    args = parser.parse_args()
+
+    if not args.target:
+        parser.error('Target URL richiesto. Usa --target <url> o imposta HARVESTER_TARGET.')
+
     print("🧅 My DeepWebHarvester")
-    data = harvest(TARGET, depth=1)
+    print(f"🎯 Target: {args.target}")
+    data = harvest(args.target, depth=args.depth)
     print(f"📊 Pagine: {len(data['pages'])}")
     print(f"💰 BTC: {len(data['btc'])}")
     print(f"💰 XMR: {len(data['xmr'])}")
     print(f"🔗 Link: {len(data['links'])}")
-    with open('/tmp/my_harvest.json', 'w') as f:
+    with open(args.output, 'w') as f:
         json.dump(data, f, indent=2)
+    print(f"✅ Risultati salvati in: {args.output}")
