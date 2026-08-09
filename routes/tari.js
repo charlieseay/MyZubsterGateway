@@ -1,37 +1,56 @@
+
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
-const tariService = require('../services/tariService');
+const { getBalance, mintNFT, createEscrow } = require('../services/tariService');
 
-// GET /api/tari/balance
+/**
+ * GET /api/tari/balance
+ * Saldo wallet Tari
+ */
 router.get('/balance', auth, async (req, res) => {
   try {
-    const balance = await tariService.getBalance();
+    const balance = await getBalance();
     res.json({ success: true, balance });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Errore GET /tari/balance:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// POST /api/tari/nft/mint
+/**
+ * POST /api/tari/nft/mint
+ * Minta un nuovo NFT su Tari
+ */
 router.post('/nft/mint', auth, async (req, res) => {
   try {
     const { name, description, metadata } = req.body;
-    const nft = await tariService.mintNFT(name, description, req.user._id.toString(), metadata || {});
-    res.status(201).json({ success: true, nft });
+    if (!name) {
+      return res.status(400).json({ success: false, error: 'Nome NFT richiesto' });
+    }
+    const result = await mintNFT(name, description || '', req.user.id, metadata || {});
+    res.status(201).json({ success: true, nft: result });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Errore POST /tari/nft/mint:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// POST /api/tari/escrow
+/**
+ * POST /api/tari/escrow
+ * Crea escrow multisig su Tari
+ */
 router.post('/escrow', auth, async (req, res) => {
   try {
-    const { amount, buyer, seller, arbiter } = req.body;
-    const escrow = await tariService.createEscrow(amount, buyer, seller, arbiter);
-    res.status(201).json({ success: true, escrow });
+    const { amount, sellerId, arbiter } = req.body;
+    if (!amount || !sellerId) {
+      return res.status(400).json({ success: false, error: 'amount e sellerId richiesti' });
+    }
+    const result = await createEscrow(amount, req.user.id, sellerId, arbiter || null);
+    res.status(201).json({ success: true, escrow: result });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Errore POST /tari/escrow:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

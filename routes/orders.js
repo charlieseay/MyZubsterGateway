@@ -1,122 +1,154 @@
+
 const express = require('express');
 const router = express.Router();
-const Order = require('../models/Order');
-const Offer = require('../models/Offer');
-const moneroService = require('../services/moneroService');
 const auth = require('../middleware/auth');
+const Order = require('../models/Order');
 
-router.use(auth);
-
-router.get('/', async (req, res) => {
+/**
+ * GET /api/orders
+ * Lista ordini dell'utente autenticato
+ */
+router.get('/', auth, async (req, res) => {
   try {
-    const orders = await Order.find({ buyer: req.user._id })
-      .populate('offer', 'title price')
-      .sort({ createdAt: -1 });
-    res.json(orders);
+    const { status, limit = 20, page = 1 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const filter = {
+      $or: [{ buyer: req.user.id }, { seller: req.user.id }]
+    };
+    if (status) filter.status = status;
+
+    const [orders, total] = await Promise.all([
+      Order.find(filter)
+        .populate('buyer seller', 'username email')
+        .limit(parseInt(limit))
+        .skip(skip)
+        .sort({ createdAt: -1 }),
+      Order.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      orders,
+      pagination: { page: parseInt(page), limit: parseInt(limit), total }
+    });
   } catch (error) {
-    console.error('Errore recupero ordini:', error);
-    res.status(500).json({ error: 'Errore nel recupero degli ordini' });
+    console.error('Errore GET /orders:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-router.get('/:id', async (req, res) => {
+/**
+ * GET /api/orders/:id
+ * Dettaglio ordine
+ */
+router.get('/:id', auth, async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
-      .populate('offer', 'title price description seller')
-      .populate('buyer', 'name email');
-    if (!order) return res.status(404).json({ error: 'Ordine non trovato' });
-    res.json(order);
-  } catch (error) {
-    console.error('Errore recupero ordine:', error);
-    res.status(500).json({ error: 'Errore nel recupero dell\'ordine' });
-  }
-});
-
-router.post('/', async (req, res) => {
-  try {
-    const { offerId, quantity = 1 } = req.body;
-    const buyerId = req.user._id;
-
-    const offer = await Offer.findById(offerId);
-    if (!offer) return res.status(404).json({ error: 'Offerta non trovata' });
-
-    const totalPrice = offer.price * quantity;
-    const expirySeconds = parseInt(process.env.PAYMENT_EXPIRY || '86400', 10);
-    const expiresAt = new Date(Date.now() + expirySeconds * 1000);
-
-    const order = new Order({
-      offer: offerId,
-      buyer: buyerId,
-      quantity,
-      totalPrice,
-      status: 'pending',
-      moneroPaymentStatus: 'pending',
-      moneroPaymentExpiresAt: expiresAt,
-    });
-
-    await order.save();
-
-    try {
-      const sub = await moneroService.generateSubaddress(`order-${order._id}`);
-      order.moneroSubaddress = sub.address;
-      order.moneroAddressIndex = sub.index;
-      await order.save();
-    } catch (moneroError) {
-      console.error('Errore generazione subaddress:', moneroError);
+      .populate('buyer seller', 'username email');
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Ordine non trovato' });
     }
-
-    await order.populate('offer', 'title price');
-    await order.populate('buyer', 'name email');
-
-    res.status(201).json({
-      success: true,
-      order,
-      payment: {
-        moneroSubaddress: order.moneroSubaddress,
-        moneroAddressIndex: order.moneroAddressIndex,
-        totalPrice: order.totalPrice,
-        currency: 'XMR',
-        expiresAt: order.moneroPaymentExpiresAt,
-      },
-    });
-  } catch (error) {
-    console.error('Errore creazione ordine:', error);
-    res.status(500).json({ error: 'Errore nella creazione dell\'ordine' });
-  }
-});
-
-router.put('/:id', async (req, res) => {
-  try {
-    const { status } = req.body;
-    const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ error: 'Ordine non trovato' });
-    if (order.buyer.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorizzato' });
+    const isParty =
+      order.buyer._id.toString() === req.user.id ||
+      order.seller._id.toString() === req.user.id;
+    if (!isParty && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, error: 'Accesso negato' });
     }
-    order.status = status || order.status;
-    await order.save();
     res.json({ success: true, order });
   } catch (error) {
-    console.error('Errore aggiornamento ordine:', error);
-    res.status(500).json({ error: 'Errore nell\'aggiornamento dell\'ordine' });
+    console.error('Errore GET /orders/:id:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+/**
+ * POST /api/orders
+ * Crea nuovo ordine
+ */
+router.post('/', auth, async (req, res) => {
+  try {
+    const { sellerId, offerId, amount, moneroAddress, description } = req.body;
+    if (!sellerId || !amount) {
+      return res.status(400).json({ success: false, error: 'Parametri mancanti: sellerId, amount' });
+    }
+
+    const order = new Order({
+      buyer: req.user.id,
+      seller: sellerId,
+      offer: offerId || null,
+      amount,
+      moneroAddress: moneroAddress || '',
+      description: description || '',
+      status: 'pending',
+      createdAt: new Date()
+    });
+    await order.save();
+
+    res.status(201).json({ success: true, order });
+  } catch (error) {
+    console.error('Errore POST /orders:', error);
+    res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PUT /api/orders/:id/status
+ * Aggiorna stato ordine
+ */
+router.put('/:id/status', auth, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const validStatuses = ['pending', 'paid', 'processing', 'completed', 'cancelled', 'disputed'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ success: false, error: `Stato non valido. Valori ammessi: ${validStatuses.join(', ')}` });
+    }
+
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Ordine non trovato' });
+    }
+
+    const isParty =
+      order.buyer.toString() === req.user.id ||
+      order.seller.toString() === req.user.id;
+    if (!isParty && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, error: 'Accesso negato' });
+    }
+
+    order.status = status;
+    order.updatedAt = new Date();
+    await order.save();
+
+    res.json({ success: true, order });
+  } catch (error) {
+    console.error('Errore PUT /orders/:id/status:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/orders/:id
+ * Cancella ordine (solo se pending)
+ */
+router.delete('/:id', auth, async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ error: 'Ordine non trovato' });
-    if (order.buyer.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorizzato' });
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Ordine non trovato' });
+    }
+    if (order.buyer.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, error: 'Accesso negato' });
     }
     if (order.status !== 'pending') {
-      return res.status(400).json({ error: 'Impossibile cancellare un ordine già elaborato' });
+      return res.status(400).json({ success: false, error: 'Impossibile cancellare un ordine non in stato pending' });
     }
-    await order.deleteOne();
+    order.status = 'cancelled';
+    order.updatedAt = new Date();
+    await order.save();
     res.json({ success: true, message: 'Ordine cancellato' });
   } catch (error) {
-    console.error('Errore cancellazione ordine:', error);
-    res.status(500).json({ error: 'Errore nella cancellazione dell\'ordine' });
+    console.error('Errore DELETE /orders/:id:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
