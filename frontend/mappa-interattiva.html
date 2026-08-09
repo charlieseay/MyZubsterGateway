@@ -1,0 +1,774 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mappa Interattiva Hera</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2a2a4a;
+      box-shadow: 0 2px 20px rgba(0, 150, 255, 0.15);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #00d4ff, #7b2fff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header .subtitle {
+      font-size: 0.85rem;
+      color: #8888aa;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff, #7b2fff);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #1e1e3a;
+      color: #00d4ff;
+      border: 1px solid #2a2a5a;
+    }
+
+    .btn-secondary:hover {
+      background: #2a2a4a;
+      transform: translateY(-1px);
+    }
+
+    .main-container {
+      display: flex;
+      height: calc(100vh - 70px);
+    }
+
+    .sidebar {
+      width: 320px;
+      background: #12121e;
+      border-right: 1px solid #2a2a4a;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      background: #1a1a2e;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    .sidebar-header h2 {
+      font-size: 1rem;
+      color: #00d4ff;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 8px 12px;
+      background: #0a0a1a;
+      border: 1px solid #2a2a4a;
+      border-radius: 6px;
+      color: #e0e0e0;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box:focus {
+      border-color: #00d4ff;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tab {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      border: 1px solid #2a2a4a;
+      background: #0a0a1a;
+      color: #8888aa;
+      transition: all 0.2s;
+    }
+
+    .filter-tab.active {
+      background: #00d4ff22;
+      border-color: #00d4ff;
+      color: #00d4ff;
+    }
+
+    .nodes-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .nodes-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .nodes-list::-webkit-scrollbar-track {
+      background: #0a0a1a;
+    }
+
+    .nodes-list::-webkit-scrollbar-thumb {
+      background: #2a2a4a;
+      border-radius: 2px;
+    }
+
+    .node-card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .node-card:hover {
+      border-color: #00d4ff55;
+      background: #1e1e3a;
+      transform: translateX(2px);
+    }
+
+    .node-card.selected {
+      border-color: #00d4ff;
+      background: #00d4ff11;
+    }
+
+    .node-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .node-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #e0e0e0;
+    }
+
+    .node-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-online { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
+    .status-offline { background: #ff4444; }
+    .status-unknown { background: #ffaa00; }
+
+    .node-type {
+      font-size: 0.75rem;
+      color: #8888aa;
+      margin-bottom: 4px;
+    }
+
+    .node-coords {
+      font-size: 0.7rem;
+      color: #555577;
+      font-family: monospace;
+    }
+
+    .map-container {
+      flex: 1;
+      position: relative;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0a0a1a;
+    }
+
+    .map-overlay {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .overlay-card {
+      background: rgba(18, 18, 30, 0.92);
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 12px;
+      min-width: 180px;
+      backdrop-filter: blur(10px);
+    }
+
+    .overlay-card h3 {
+      font-size: 0.8rem;
+      color: #8888aa;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: #8888aa;
+    }
+
+    .stat-value {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #00d4ff;
+    }
+
+    .stat-value.green { color: #00ff88; }
+    .stat-value.red { color: #ff4444; }
+    .stat-value.yellow { color: #ffaa00; }
+
+    .info-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(18, 18, 30, 0.95);
+      border: 1px solid #00d4ff44;
+      border-radius: 10px;
+      padding: 16px 20px;
+      min-width: 300px;
+      max-width: 500px;
+      display: none;
+      backdrop-filter: blur(10px);
+    }
+
+    .info-panel.visible {
+      display: block;
+    }
+
+    .info-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .info-panel h3 {
+      font-size: 1rem;
+      color: #00d4ff;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #8888aa;
+      cursor: pointer;
+      font-size: 1.2rem;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .close-btn:hover { color: #e0e0e0; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .info-item label {
+      font-size: 0.7rem;
+      color: #8888aa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .info-item span {
+      font-size: 0.85rem;
+      color: #e0e0e0;
+      font-family: monospace;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 10, 15, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #2a2a4a;
+      border-top-color: #00d4ff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: #8888aa;
+      font-size: 0.9rem;
+    }
+
+    /* Custom Leaflet popup styling */
+    .leaflet-popup-content-wrapper {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      color: #e0e0e0;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .leaflet-popup-tip {
+      background: #1a1a2e;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px 14px;
+    }
+
+    .popup-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #00d4ff;
+      margin-bottom: 6px;
+    }
+
+    .popup-row {
+      font-size: 0.8rem;
+      color: #aaaacc;
+      margin-bottom: 3px;
+    }
+
+    .popup-row strong {
+      color: #e0e0e0;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+      }
+
+      .main-container {
+        flex-direction: column;
+      }
+
+      .map-container {
+        height: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🗺️ Mappa Interattiva Hera</h1>
+    <div class="subtitle">Visualizzazione nodi e servizi della rete</div>
+  </div>
+  <div class="controls">
+    <button class="btn btn-secondary" id="refreshBtn">🔄 Aggiorna</button>
+    <button class="btn btn-primary" id="addNodeBtn">+ Aggiungi Nodo</button>
+  </div>
+</header>
+
+<div class="main-container">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>📡 Nodi Rete</h2>
+      <input type="text" class="search-box" id="searchInput" placeholder="Cerca nodo..." />
+      <div class="filter-tabs">
+        <div class="filter-tab active" data-filter="all">Tutti</div>
+        <div class="filter-tab" data-filter="online">Online</div>
+        <div class="filter-tab" data-filter="offline">Offline</div>
+        <div class="filter-tab" data-filter="relay">Relay</div>
+        <div class="filter-tab" data-filter="exit">Exit</div>
+      </div>
+    </div>
+    <div class="nodes-list" id="nodesList">
+      <!-- Populated by JS -->
+    </div>
+  </aside>
+
+  <div class="map-container">
+    <div id="map"></div>
+
+    <div class="map-overlay">
+      <div class="overlay-card">
+        <h3>📊 Statistiche</h3>
+        <div class="stat-row">
+          <span class="stat-label">Totale Nodi</span>
+          <span class="stat-value" id="statTotal">-</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Online</span>
+          <span class="stat-value green" id="statOnline">-</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Offline</span>
+          <span class="stat-value red" id="statOffline">-</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Sconosciuti</span>
+          <span class="stat-value yellow" id="statUnknown">-</span>
+        </div>
+      </div>
+
+      <div class="overlay-card">
+        <h3>🔍 Filtro Layer</h3>
+        <div class="stat-row">
+          <span class="stat-label">Relay</span>
+          <span class="stat-value" id="statRelay">-</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Exit</span>
+          <span class="stat-value" id="statExit">-</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Guard</span>
+          <span class="stat-value" id="statGuard">-</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+      <div class="info-panel-header">
+        <h3 id="infoPanelTitle">Dettagli Nodo</h3>
+        <button class="close-btn" id="closeInfoPanel">✕</button>
+      </div>
+      <div class="info-grid" id="infoPanelContent">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+      <div class="loading-text">Caricamento mappa...</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── Dati demo nodi (in produzione: fetch da API) ──────────────────────────
+  const DEMO_NODES = [
+    { id: 'n1',  name: 'Relay-IT-01',   type: 'relay',  status: 'online',  lat: 41.9028,  lng: 12.4964,  country: 'IT', bandwidth: '120 MB/s', uptime: '99.8%'  },
+    { id: 'n2',  name: 'Exit-DE-07',    type: 'exit',   status: 'online',  lat: 52.5200,  lng: 13.4050,  country: 'DE', bandwidth: '80 MB/s',  uptime: '97.2%'  },
+    { id: 'n3',  name: 'Guard-FR-03',   type: 'guard',  status: 'online',  lat: 48.8566,  lng: 2.3522,   country: 'FR', bandwidth: '200 MB/s', uptime: '99.9%'  },
+    { id: 'n4',  name: 'Relay-NL-12',   type: 'relay',  status: 'offline', lat: 52.3676,  lng: 4.9041,   country: 'NL', bandwidth: '0 MB/s',   uptime: '0%'     },
+    { id: 'n5',  name: 'Exit-SE-02',    type: 'exit',   status: 'online',  lat: 59.3293,  lng: 18.0686,  country: 'SE', bandwidth: '150 MB/s', uptime: '98.5%'  },
+    { id: 'n6',  name: 'Guard-CH-05',   type: 'guard',  status: 'unknown', lat: 46.9481,  lng: 7.4474,   country: 'CH', bandwidth: '?',        uptime: '?'      },
+    { id: 'n7',  name: 'Relay-US-09',   type: 'relay',  status: 'online',  lat: 37.7749,  lng: -122.4194,country: 'US', bandwidth: '300 MB/s', uptime: '99.5%'  },
+    { id: 'n8',  name: 'Exit-JP-01',    type: 'exit',   status: 'online',  lat: 35.6762,  lng: 139.6503, country: 'JP', bandwidth: '90 MB/s',  uptime: '96.8%'  },
+    { id: 'n9',  name: 'Guard-CA-04',   type: 'guard',  status: 'online',  lat: 43.6532,  lng: -79.3832, country: 'CA', bandwidth: '180 MB/s', uptime: '99.1%'  },
+    { id: 'n10', name: 'Relay-AU-06',   type: 'relay',  status: 'offline', lat: -33.8688, lng: 151.2093, country: 'AU', bandwidth: '0 MB/s',   uptime: '0%'     },
+    { id: 'n11', name: 'Exit-BR-03',    type: 'exit',   status: 'online',  lat: -23.5505, lng: -46.6333, country: 'BR', bandwidth: '60 MB/s',  uptime: '94.3%'  },
+    { id: 'n12', name: 'Guard-SG-02',   type: 'guard',  status: 'online',  lat: 1.3521,   lng: 103.8198, country: 'SG', bandwidth: '250 MB/s', uptime: '99.7%'  },
+  ];
+
+  let allNodes = [...DEMO_NODES];
+  let filteredNodes = [...allNodes];
+  let currentFilter = 'all';
+  let searchQuery = '';
+  let selectedNodeId = null;
+  let map = null;
+  let markers = {};
+
+  // ── Colori per tipo/stato ─────────────────────────────────────────────────
+  const STATUS_COLORS = {
+    online:  '#00ff88',
+    offline: '#ff4444',
+    unknown: '#ffaa00'
+  };
+
+  const TYPE_ICONS = {
+    relay: '🔄',
+    exit:  '🚪',
+    guard: '🛡️'
+  };
+
+  // ── Crea icona SVG per marker Leaflet ─────────────────────────────────────
+  function createMarkerIcon(node) {
+    const color = STATUS_COLORS[node.status] || '#8888aa';
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">
+        <path d="M14 0C6.27 0 0 6.27 0 14c0 9.33 14 22 14 22S28 23.33 28 14C28 6.27 21.73 0 14 0z"
+              fill="${color}" opacity="0.9"/>
+        <circle cx="14" cy="14" r="7" fill="rgba(10,10,15,0.8)"/>
+        <circle cx="14" cy="14" r="4" fill="${color}"/>
+      </svg>
+    `;
+    return L.divIcon({
+      html: svg,
+      className: '',
+      iconSize: [28, 36],
+      iconAnchor: [14, 36],
+      popupAnchor: [0, -36]
+    });
+  }
+
+  // ── Inizializza mappa Leaflet ─────────────────────────────────────────────
+  function initMap() {
+    map = L.map('map', {
+      center: [20, 10],
+      zoom: 2,
+      minZoom: 2,
+      maxZoom: 12,
+      zoomControl: true,
+    });
+
+    // Tile layer scuro (OpenStreetMap + stile)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Chiudi info panel al click sulla mappa
+    map.on('click', function () {
+      hideInfoPanel();
+    });
+  }
+
+  // ── Aggiungi/aggiorna marker ──────────────────────────────────────────────
+  function renderMarkers() {
+    // Rimuovi marker esistenti
+    Object.values(markers).forEach(m => map.removeLayer(m));
+    markers = {};
+
+    filteredNodes.forEach(node => {
+      const icon = createMarkerIcon(node);
+      const marker = L.marker([node.lat, node.lng], { icon })
+        .addTo(map)
+        .bindPopup(buildPopupHTML(node), { maxWidth: 220 });
+
+      marker.on('click', function (e) {
+        L.DomEvent.stopPropagation(e);
+        selectNode(node.id);
+      });
+
+      markers[node.id] = marker;
+    });
+  }
+
+  function buildPopupHTML(node) {
+    const icon = TYPE_ICONS[node.type] || '📡';
+    const statusLabel = node.status.charAt(0).toUpperCase() + node.status.slice(1);
+    return `
+      <div class="popup-title">${icon} ${node.name}</div>
+      <div class="popup-row"><strong>Stato:</strong> ${statusLabel}</div>
+      <div class="popup-row"><strong>Tipo:</strong> ${node.type}</div>
+      <div class="popup-row"><strong>Paese:</strong> ${node.country}</div>
+      <div class="popup-row"><strong>Bandwidth:</strong> ${node.bandwidth}</div>
+      <div class="popup-row"><strong>Uptime:</strong> ${node.uptime}</div>
+    `;
+  }
+
+  // ── Sidebar nodi ──────────────────────────────────────────────────────────
+  function renderNodesList() {
+    const list = document.getElementById('nodesList');
+    list.innerHTML = '';
+
+    if (filteredNodes.length === 0) {
+      list.innerHTML = '<div style="color:#8888aa;font-size:0.85rem;text-align:center;padding:20px;">Nessun nodo trovato</div>';
+      return;
+    }
+
+    filteredNodes.forEach(node => {
+      const card = document.createElement('div');
+      card.className = 'node-card' + (node.id === selectedNodeId ? ' selected' : '');
+      card.dataset.id = node.id;
+
+      const icon = TYPE_ICONS[node.type] || '📡';
+      card.innerHTML = `
+        <div class="node-card-header">
+          <span class="node-name">${icon} ${node.name}</span>
+          <span class="node-status status-${node.status}"></span>
+        </div>
+        <div class="node-type">${node.type.toUpperCase()} · ${node.country}</div>
+        <div class="node-coords">${node.lat.toFixed(4)}, ${node.lng.toFixed(4)}</div>
+      `;
+
+      card.addEventListener('click', () => selectNode(node.id));
+      list.appendChild(card);
+    });
+  }
+
+  // ── Statistiche ──────────────────────────────────────────────────────────
+  function updateStats() {
+    const total   = allNodes.length;
+    const online  = allNodes.filter(n => n.status === 'online').length;
+    const offline = allNodes.filter(n => n.status === 'offline').length;
+    const unknown = allNodes.filter(n => n.status === 'unknown').length;
+    const relay   = allNodes.filter(n => n.type === 'relay').length;
+    const exit    = allNodes.filter(n => n.type === 'exit').length;
+    const guard   = allNodes.filter(n => n.type === 'guard').length;
+
+    document.getElementById('statTotal').textContent   = total;
+    document.getElementById('statOnline').textContent  = online;
+    document.getElementById('statOffline').textContent = offline;
+    document.getElementById('statUnknown').textContent = unknown;
+    document.getElementById('statRelay').textContent   = relay;
+    document.getElementById('statExit').textContent    = exit;
+    document.getElementById('statGuard').textContent   = guard;
+  }
+
+  // ── Selezione nodo ────────────────────────────────────────────────────────
+  function selectNode(nodeId) {
+    selectedNodeId = nodeId;
+    const node = allNodes.find(n => n.id === nodeId);
+    if (!node) return;
+
+    // Centra mappa
+    map.setView([node.lat, node.lng], Math.max(map.getZoom(), 5), { animate: true });
+
+    // Apri popup
+    if (markers[nodeId]) {
+      markers[nodeId].openPopup();
+    }
+
+    // Info panel
+    showInfoPanel(node);
+
+    // Aggiorna sidebar
+    renderNodesList();
+  }
+
+  function showInfoPanel(node) {
+    const panel = document.getElementById('infoPanel');
+    const title = document.getElementById('infoPanelTitle');
+    const content = document.getElementById('infoPanelContent');
+
+    title.textContent = `${TYPE_ICONS[node.type] || '📡'} ${node.name}`;
+
+    const fields = [
+      { label: 'ID',        value: node.id },
+      { label: 'Tipo',      value: node.type.toUpperCase() },
+      { label: 'Stato',     value: node.status },
+      { label: 'Paese',     value: node.country },
+      { label: 'Lat',       value: node.lat.toFixed(6) },
+      { label: 'Lng',       value: node.lng.toFixed(6) },
+      { label: 'Bandwidth', value: node.bandwidth },
+      { label: 'Uptime',    value: node.uptime },
+    ];
+
+    content.innerHTML = fields.map(f => `
+      <div class="info-item">
+        <label>${f.label}</label>
+        <span>${f.value}</span>
+      </div>
+    `).join('');
+
+    panel.classList.add('visible');
+  }
+
+  function hideInfoPanel() {
+    document.getElementById('infoPanel').classList.remove('visible');
+    selectedNodeId = null;
+    renderNodesList();
+  }
+
+  // ── Filtraggio ────────────────────────────────────────────────────────────
+  function applyFilters() {
+    filteredNodes = allNodes.filter(node => {
+      const matchesFilter = currentFilter === 'all'
+        || node.status === currentFilter
+        || node.type === currentFilter;
+
+      const matchesSearch = !searchQuery
+        || node.name.toLowerCase().includes(searchQuery)
+        || node.country.toLowerCase().includes(searchQuery)
+        || node.type.toLowerCase().includes(searchQuery);
+
+      return matchesFilter && matchesSearch;
+    });
+
+    renderNodesList();
+    renderMarkers();
+  }
+
+  // ── Fetch nodi da API (con fallback a demo) ───────────────────────────────
+  async function fetchNodes() {
+    try {
+      const response = await fetch('/api/map/nodes', {
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          allNodes = data;
+          return;
+        }
+      }
