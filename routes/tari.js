@@ -1,38 +1,42 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
 const tariService = require('../services/tariService');
+const { authenticate } = require('../middleware/auth');
 
-// GET /api/tari/balance
-router.get('/balance', auth, async (req, res) => {
+// All Tari endpoints require authentication
+router.get('/balance', authenticate, async (req, res) => {
   try {
     const balance = await tariService.getBalance();
-    res.json({ success: true, balance });
+    res.json(balance);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// POST /api/tari/nft/mint
-router.post('/nft/mint', auth, async (req, res) => {
+router.post('/mint-nft', authenticate, async (req, res) => {
   try {
-    const { name, description, metadata } = req.body;
-    const nft = await tariService.mintNFT(name, description, req.user._id.toString(), metadata || {});
-    res.status(201).json({ success: true, nft });
+    const { name, description, owner, metadata } = req.body;
+    if (!name || !owner) return res.status(400).json({ error: 'name e owner richiesti' });
+    const result = await tariService.mintNFT(name, description, owner, metadata || {});
+    res.json(result);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// POST /api/tari/escrow
-router.post('/escrow', auth, async (req, res) => {
+router.post('/escrow', authenticate, async (req, res) => {
   try {
     const { amount, buyer, seller, arbiter } = req.body;
-    const escrow = await tariService.createEscrow(amount, buyer, seller, arbiter);
-    res.status(201).json({ success: true, escrow });
+    if (!amount || !buyer || !seller || !arbiter) {
+      return res.status(400).json({ error: 'amount, buyer, seller, arbiter richiesti' });
+    }
+    const result = await tariService.createEscrow(amount, buyer, seller, arbiter);
+    res.json(result);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 module.exports = router;
+    

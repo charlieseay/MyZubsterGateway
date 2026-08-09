@@ -1,41 +1,58 @@
+
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
 
-const auth = {
-  verifyToken: async (req, res, next) => {
-    try {
-      const token = req.headers.authorization?.split(' ')[1];
-      if (!token) {
-        return res.status(401).json({ success: false, error: 'No token provided' });
-      }
+/**
+ * Authentication middleware - validates Bearer token from Authorization header
+ * Security checklist compliant: no API keys in query params
+ */
+const authenticate = (req, res, next) => {
+  const authHeader = req.headers['authorization'] || req.headers['Authorization'];
 
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-      const user = await User.findById(decoded.id);
+  if (!authHeader) {
+    return res.status(401).json({ error: 'Authorization header missing' });
+  }
 
-      if (!user) {
-        return res.status(401).json({ success: false, error: 'User not found' });
-      }
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') {
+    return res.status(401).json({ error: 'Invalid authorization format. Use: Bearer <token>' });
+  }
 
-      req.user = user;
-      next();
-    } catch (error) {
-      return res.status(401).json({ success: false, error: 'Invalid token' });
-    }
-  },
+  const token = parts[1];
+  if (!token || token.trim() === '') {
+    return res.status(401).json({ error: 'Token missing' });
+  }
 
-  isAdmin: async (req, res, next) => {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Admin access required' });
-    }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret');
+    req.user = decoded;
     next();
-  },
-
-  isProfessional: async (req, res, next) => {
-    if (req.user.role !== 'professional' && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Professional access required' });
+  } catch (err) {
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Token expired' });
     }
-    next();
+    return res.status(401).json({ error: 'Invalid token' });
   }
 };
 
-module.exports = auth;
+const optionalAuth = (req, res, next) => {
+  const authHeader = req.headers['authorization'] || req.headers['Authorization'];
+
+  if (!authHeader) return next();
+
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') return next();
+
+  const token = parts[1];
+  if (!token || token.trim() === '') return next();
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret');
+    req.user = decoded;
+  } catch (err) {
+    // proceed without user
+  }
+  next();
+};
+
+module.exports = { authenticate, optionalAuth };
+    

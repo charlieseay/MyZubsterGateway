@@ -1,76 +1,65 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
 const tokenService = require('../services/tokenService');
+const { authenticate } = require('../middleware/auth');
 
-// GET /api/tokens - Lista token attivi
+// GET /api/tokens - public endpoint to list active tokens
 router.get('/', async (req, res) => {
   try {
     const tokens = await tokenService.getActiveTokens();
     res.json(tokens);
   } catch (error) {
-    console.error('Errore recupero token:', error);
-    res.status(500).json({ error: 'Errore nel recupero dei token' });
+    res.status(500).json({ error: error.message });
   }
 });
 
-// GET /api/tokens/holdings - Holding utente (DEVE essere PRIMA di /:id)
-router.get('/holdings', auth, async (req, res) => {
-  try {
-    const holdings = await tokenService.getUserHoldings(req.user._id);
-    res.json(holdings);
-  } catch (error) {
-    console.error('Errore recupero holding:', error);
-    res.status(500).json({ error: 'Errore nel recupero del token' });
-  }
-});
-
-// GET /api/tokens/:id - Dettaglio token
+// GET /api/tokens/:id - public endpoint to get token by id
 router.get('/:id', async (req, res) => {
   try {
     const token = await tokenService.getTokenById(req.params.id);
     if (!token) return res.status(404).json({ error: 'Token non trovato' });
     res.json(token);
   } catch (error) {
-    console.error('Errore recupero token:', error);
-    res.status(500).json({ error: 'Errore nel recupero del token' });
+    res.status(500).json({ error: error.message });
   }
 });
 
-// POST /api/tokens - Crea token (solo issuer)
-router.post('/', auth, async (req, res) => {
+// GET /api/tokens/holdings/:userId - protected: requires auth
+router.get('/holdings/:userId', authenticate, async (req, res) => {
   try {
-    const { name, symbol, totalSupply, assetValue, tokenPrice, assetType, assetDescription, assetLocation, blockchain } = req.body;
-    const tokenData = {
-      name,
-      symbol,
-      totalSupply,
-      assetValue,
-      tokenPrice,
-      assetType,
-      assetDescription,
-      assetLocation: assetLocation || '',
-      blockchain: blockchain || 'tari',
-      issuer: req.user._id,
-    };
-    const token = await tokenService.createToken(tokenData);
-    res.status(201).json({ success: true, token });
+    const holdings = await tokenService.getUserHoldings(req.params.userId);
+    res.json(holdings);
   } catch (error) {
-    console.error('Errore creazione token:', error);
-    res.status(500).json({ error: 'Errore nella creazione del token' });
+    res.status(500).json({ error: error.message });
   }
 });
 
-// POST /api/tokens/:id/purchase - Acquista token
-router.post('/:id/purchase', auth, async (req, res) => {
+// POST /api/tokens - protected: requires auth
+router.post('/', authenticate, async (req, res) => {
+  try {
+    const token = await tokenService.createToken(req.body);
+    res.status(201).json(token);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// POST /api/tokens/:id/purchase - protected: requires auth
+router.post('/:id/purchase', authenticate, async (req, res) => {
   try {
     const { amount, moneroTxid } = req.body;
-    const holding = await tokenService.purchaseTokens(req.user._id, req.params.id, amount, moneroTxid);
-    res.json({ success: true, holding });
+    const holding = await tokenService.purchaseTokens(
+      req.user.id || req.user._id,
+      req.params.id,
+      amount,
+      moneroTxid
+    );
+    res.json(holding);
   } catch (error) {
-    console.error('Errore acquisto token:', error);
-    res.status(500).json({ error: 'Errore nell\'acquisto dei token' });
+    res.status(400).json({ error: error.message });
   }
 });
 
 module.exports = router;
+    

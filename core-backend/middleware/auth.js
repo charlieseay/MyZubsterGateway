@@ -1,59 +1,62 @@
-// middleware/auth.js - JWT Authentication middleware
+
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key_here_change_me';
-
 /**
- * Middleware per verificare il token JWT
+ * Authentication middleware - validates Bearer token from Authorization header
+ * Security: API keys/tokens must NOT be passed as query parameters
  */
-function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+const authenticate = (req, res, next) => {
+  // Only accept token from Authorization header - never from query params
+  const authHeader = req.headers['authorization'] || req.headers['Authorization'];
 
-  if (!token) {
-    return res.status(401).json({
-      error: 'Accesso negato',
-      message: 'Token JWT mancante. Fornisci un token valido nell\'header Authorization: Bearer <token>'
-    });
+  if (!authHeader) {
+    return res.status(401).json({ error: 'Authorization header missing' });
+  }
+
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') {
+    return res.status(401).json({ error: 'Invalid authorization format. Use: Bearer <token>' });
+  }
+
+  const token = parts[1];
+  if (!token || token.trim() === '') {
+    return res.status(401).json({ error: 'Token missing' });
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret');
     req.user = decoded;
     next();
-  } catch (error) {
-    if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({
-        error: 'Token scaduto',
-        message: 'Il token JWT è scaduto. Effettua nuovamente il login.'
-      });
+  } catch (err) {
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Token expired' });
     }
-    if (error.name === 'JsonWebTokenError') {
-      return res.status(403).json({
-        error: 'Token non valido',
-        message: 'Il token JWT fornito non è valido.'
-      });
-    }
-    return res.status(403).json({
-      error: 'Errore autenticazione',
-      message: error.message
-    });
+    return res.status(401).json({ error: 'Invalid token' });
   }
-}
+};
 
 /**
- * Genera un token JWT per un utente
+ * Optional authentication - attaches user if valid token present
  */
-function generateToken(userId, email) {
-  return jwt.sign(
-    { id: userId, email },
-    JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-  );
-}
+const optionalAuth = (req, res, next) => {
+  const authHeader = req.headers['authorization'] || req.headers['Authorization'];
 
-module.exports = {
-  authenticateToken,
-  generateToken,
-  JWT_SECRET
+  if (!authHeader) return next();
+
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') return next();
+
+  const token = parts[1];
+  if (!token || token.trim() === '') return next();
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret');
+    req.user = decoded;
+  } catch (err) {
+    // proceed without user
+  }
+  next();
 };
+
+module.exports = { authenticate, optionalAuth };
+    
