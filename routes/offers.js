@@ -1,121 +1,108 @@
+
 const express = require('express');
 const router = express.Router();
-const Offer = require('../models/Offer');
-const Skill = require('../models/Skill');
 const auth = require('../middleware/auth');
+const Offer = require('../models/Offer');
 
-// Applica auth a tutte le route
-router.use(auth);
-
-// GET /api/offers - Lista tutte le offerte (pubblica)
+// GET /api/offers - Lista offerte
 router.get('/', async (req, res) => {
   try {
-    const offers = await Offer.find()
-      .populate('skill', 'title category')
-      .populate('user', 'name email')
-      .sort({ createdAt: -1 });
-    res.json(offers);
+    const { category, userId, status = 'active', page = 1, limit = 20 } = req.query;
+    const filter = {};
+    if (status) filter.status = status;
+    if (category) filter.category = category;
+    if (userId) filter.user = userId;
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const [offers, total] = await Promise.all([
+      Offer.find(filter)
+        .populate('user', 'username email')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit)),
+      Offer.countDocuments(filter)
+    ]);
+
+    res.json({ success: true, data: offers, total, page: parseInt(page), limit: parseInt(limit) });
   } catch (error) {
-    console.error('Errore recupero offerte:', error);
-    res.status(500).json({ error: 'Errore nel recupero delle offerte' });
+    console.error('Errore GET /offers:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
 // GET /api/offers/:id - Dettaglio offerta
 router.get('/:id', async (req, res) => {
   try {
-    const offer = await Offer.findById(req.params.id)
-      .populate('skill', 'title category description')
-      .populate('user', 'name email');
-    if (!offer) {
-      return res.status(404).json({ error: 'Offerta non trovata' });
-    }
-    res.json(offer);
+    const offer = await Offer.findById(req.params.id).populate('user', 'username email');
+    if (!offer) return res.status(404).json({ success: false, error: 'Offerta non trovata' });
+    res.json({ success: true, data: offer });
   } catch (error) {
-    console.error('Errore recupero offerta:', error);
-    res.status(500).json({ error: 'Errore nel recupero dell\'offerta' });
+    console.error('Errore GET /offers/:id:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// POST /api/offers - Crea una nuova offerta
-router.post('/', async (req, res) => {
+// POST /api/offers - Crea offerta
+router.post('/', auth, async (req, res) => {
   try {
-    const { title, description, price, skill, category } = req.body;
-    const userId = req.user._id;
-
-    // Verifica che la skill esista e appartenga all'utente
-    const skillExists = await Skill.findOne({ _id: skill, user: userId });
-    if (!skillExists) {
-      return res.status(404).json({ error: 'Skill non trovata o non appartiene all\'utente' });
+    const { title, description, category, price, currency, deliveryTime } = req.body;
+    if (!title || !description || !price) {
+      return res.status(400).json({ success: false, error: 'title, description e price sono obbligatori' });
     }
-
     const offer = new Offer({
-      user: userId,
-      skill,
+      user: req.user.id,
       title,
       description,
+      category: category || 'general',
       price,
-      category: category || skillExists.category, // usa la categoria della skill se non fornita
-      availableFrom: new Date(),
-      availableDays: [1, 2, 3, 4, 5],
-      timeSlot: 'tutto il giorno',
-      status: 'attiva'
+      currency: currency || 'XMR',
+      deliveryTime: deliveryTime || 7,
+      status: 'active',
+      createdAt: new Date(),
+      updatedAt: new Date()
     });
-
     await offer.save();
-    await offer.populate('skill', 'title category');
-    await offer.populate('user', 'name email');
-
-    res.status(201).json({ success: true, offer });
+    res.status(201).json({ success: true, data: offer });
   } catch (error) {
-    console.error('Errore creazione offerta:', error);
-    res.status(500).json({ error: 'Errore nella creazione dell\'offerta' });
+    console.error('Errore POST /offers:', error);
+    res.status(400).json({ success: false, error: error.message });
   }
 });
 
-// PUT /api/offers/:id - Aggiorna un'offerta
-router.put('/:id', async (req, res) => {
+// PUT /api/offers/:id - Aggiorna offerta
+router.put('/:id', auth, async (req, res) => {
   try {
     const offer = await Offer.findById(req.params.id);
-    if (!offer) {
-      return res.status(404).json({ error: 'Offerta non trovata' });
+    if (!offer) return res.status(404).json({ success: false, error: 'Offerta non trovata' });
+    if (offer.user.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Non autorizzato' });
     }
-    if (offer.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorizzato' });
-    }
-
-    const { title, description, price, status, availableFrom, availableDays, timeSlot } = req.body;
-    offer.title = title || offer.title;
-    offer.description = description || offer.description;
-    offer.price = price || offer.price;
-    offer.status = status || offer.status;
-    offer.availableFrom = availableFrom || offer.availableFrom;
-    offer.availableDays = availableDays || offer.availableDays;
-    offer.timeSlot = timeSlot || offer.timeSlot;
-
+    const allowedFields = ['title', 'description', 'category', 'price', 'currency', 'deliveryTime', 'status'];
+    allowedFields.forEach(field => {
+      if (req.body[field] !== undefined) offer[field] = req.body[field];
+    });
+    offer.updatedAt = new Date();
     await offer.save();
-    res.json({ success: true, offer });
+    res.json({ success: true, data: offer });
   } catch (error) {
-    console.error('Errore aggiornamento offerta:', error);
-    res.status(500).json({ error: 'Errore nell\'aggiornamento dell\'offerta' });
+    console.error('Errore PUT /offers/:id:', error);
+    res.status(400).json({ success: false, error: error.message });
   }
 });
 
-// DELETE /api/offers/:id - Elimina un'offerta
-router.delete('/:id', async (req, res) => {
+// DELETE /api/offers/:id - Elimina offerta
+router.delete('/:id', auth, async (req, res) => {
   try {
     const offer = await Offer.findById(req.params.id);
-    if (!offer) {
-      return res.status(404).json({ error: 'Offerta non trovata' });
-    }
-    if (offer.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorizzato' });
+    if (!offer) return res.status(404).json({ success: false, error: 'Offerta non trovata' });
+    if (offer.user.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Non autorizzato' });
     }
     await offer.deleteOne();
     res.json({ success: true, message: 'Offerta eliminata' });
   } catch (error) {
-    console.error('Errore eliminazione offerta:', error);
-    res.status(500).json({ error: 'Errore nell\'eliminazione dell\'offerta' });
+    console.error('Errore DELETE /offers/:id:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

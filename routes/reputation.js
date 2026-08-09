@@ -1,35 +1,55 @@
+
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const reputationService = require('../services/reputationService');
 
-router.get('/nfts', auth, async (req, res) => {
+// GET /api/reputation/:userId - Reputazione di un utente
+router.get('/:userId', async (req, res) => {
   try {
-    const nfts = await reputationService.getUserReputationNFTs(req.user._id);
-    res.json(nfts);
+    const reputation = await reputationService.getUserReputation(req.params.userId);
+    res.json({ success: true, data: reputation });
   } catch (error) {
-    console.error('Errore recupero NFT reputazione:', error);
-    res.status(500).json({ error: 'Errore nel recupero degli NFT' });
+    console.error('Errore GET /reputation/:userId:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-router.get('/tier/:tokenId', auth, async (req, res) => {
+// GET /api/reputation/:userId/nfts - NFT di reputazione di un utente
+router.get('/:userId/nfts', async (req, res) => {
   try {
-    const tier = await reputationService.getUserTier(req.user._id, req.params.tokenId);
-    res.json({ tier });
+    const nfts = await reputationService.getUserReputationNFTs(req.params.userId);
+    res.json({ success: true, data: nfts, count: nfts.length });
   } catch (error) {
-    console.error('Errore recupero tier:', error);
-    res.status(500).json({ error: 'Errore nel recupero del tier' });
+    console.error('Errore GET /reputation/:userId/nfts:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-router.post('/check', async (req, res) => {
+// POST /api/reputation/mint - Mint NFT di reputazione
+router.post('/mint', auth, async (req, res) => {
   try {
-    const count = await reputationService.checkAndMintReputationNFTs();
-    res.json({ success: true, minted: count });
+    const { targetUserId, level, metadata } = req.body;
+    if (!targetUserId || !level) {
+      return res.status(400).json({ success: false, error: 'targetUserId e level sono obbligatori' });
+    }
+    const nft = await reputationService.mintReputationNFT(req.user.id, targetUserId, level, metadata);
+    res.status(201).json({ success: true, data: nft });
   } catch (error) {
-    console.error('Errore controllo NFT:', error);
-    res.status(500).json({ error: 'Errore nel controllo NFT' });
+    console.error('Errore POST /reputation/mint:', error);
+    res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+// GET /api/reputation/leaderboard - Classifica reputazione
+router.get('/leaderboard/top', async (req, res) => {
+  try {
+    const { limit = 10 } = req.query;
+    const leaderboard = await reputationService.getLeaderboard(parseInt(limit));
+    res.json({ success: true, data: leaderboard });
+  } catch (error) {
+    console.error('Errore GET /reputation/leaderboard:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
