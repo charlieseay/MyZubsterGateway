@@ -1,3 +1,4 @@
+
 const Token = require('../models/Token');
 const TokenHolding = require('../models/TokenHolding');
 const User = require('../models/User');
@@ -84,10 +85,136 @@ const purchaseTokens = async (userId, tokenId, amount, moneroTxid) => {
   return holding;
 };
 
+/**
+ * Trasferisce token da un utente a un altro
+ */
+const transferTokens = async (fromUserId, toUserId, tokenId, amount) => {
+  if (!amount || amount <= 0) throw new Error('Importo non valido');
+
+  const token = await Token.findById(tokenId);
+  if (!token) throw new Error('Token non trovato');
+  if (token.status !== 'active') throw new Error('Token non disponibile');
+
+  // Verifica che il destinatario esista
+  const toUser = await User.findById(toUserId);
+  if (!toUser) throw new Error('Utente destinatario non trovato');
+
+  // Recupera holding del mittente
+  const fromHolding = await TokenHolding.findOne({ user: fromUserId, token: tokenId });
+  if (!fromHolding) throw new Error('Holding non trovata per il mittente');
+
+  const available = fromHolding.amount - (fromHolding.lockedAmount || 0);
+  if (available < amount) throw new Error('Saldo insufficiente');
+
+  // Recupera o crea holding del destinatario
+  let toHolding = await TokenHolding.findOne({ user: toUserId, token: tokenId });
+  if (!toHolding) {
+    toHolding = new TokenHolding({
+      user: toUserId,
+      token: tokenId,
+      amount: 0,
+      lockedAmount: 0,
+      purchasePrice: token.tokenPrice || 0,
+      walletAddress: '0x0000000000000000000000000000000000000000'
+    });
+  }
+
+  fromHolding.amount -= amount;
+  toHolding.amount += amount;
+
+  await fromHolding.save();
+  await toHolding.save();
+
+  return { fromHolding, toHolding };
+};
+
+/**
+ * Aggiorna l'indirizzo wallet di un holding
+ */
+const updateWalletAddress = async (userId, tokenId, walletAddress) => {
+  if (!walletAddress || typeof walletAddress !== 'string') {
+    throw new Error('Indirizzo wallet non valido');
+  }
+
+  let holding = await TokenHolding.findOne({ user: userId, token: tokenId });
+  if (!holding) throw new Error('Holding non trovata');
+
+  holding.walletAddress = walletAddress;
+  await holding.save();
+
+  return holding;
+};
+
+/**
+ * Ottieni il saldo wallet di un utente per un token
+ */
+const getWalletBalance = async (userId, tokenId) => {
+  try {
+    const holding = await TokenHolding.findOne({ user: userId, token: tokenId })
+      .populate('token');
+    if (!holding) {
+      return { amount: 0, lockedAmount: 0, available: 0, walletAddress: null };
+    }
+    const available = holding.amount - (holding.lockedAmount || 0);
+    return {
+      amount: holding.amount,
+      lockedAmount: holding.lockedAmount || 0,
+      available,
+      walletAddress: holding.walletAddress,
+      token: holding.token
+    };
+  } catch (error) {
+    console.error('Errore in getWalletBalance:', error);
+    throw new Error('Errore nel recupero del saldo wallet');
+  }
+};
+
+/**
+ * Blocca una quantità di token (es. per escrow)
+ */
+const lockTokens = async (userId, tokenId, amount) => {
+  if (!amount || amount <= 0) throw new Error('Importo non valido');
+
+  const holding = await TokenHolding.findOne({ user: userId, token: tokenId });
+  if (!holding) throw new Error('Holding non trovata');
+
+  const available = holding.amount - (holding.lockedAmount || 0);
+  if (available < amount) throw new Error('Saldo disponibile insufficiente per il blocco');
+
+  holding.lockedAmount = (holding.lockedAmount || 0) + amount;
+  await holding.save();
+
+  return holding;
+};
+
+/**
+ * Sblocca una quantità di token
+ */
+const unlockTokens = async (userId, tokenId, amount) => {
+  if (!amount || amount <= 0) throw new Error('Importo non valido');
+
+  const holding = await TokenHolding.findOne({ user: userId, token: tokenId });
+  if (!holding) throw new Error('Holding non trovata');
+
+  if ((holding.lockedAmount || 0) < amount) {
+    throw new Error('Importo bloccato insufficiente');
+  }
+
+  holding.lockedAmount = (holding.lockedAmount || 0) - amount;
+  await holding.save();
+
+  return holding;
+};
+
 module.exports = {
   getActiveTokens,
   getTokenById,
   getUserHoldings,
   createToken,
-  purchaseTokens
+  purchaseTokens,
+  transferTokens,
+  updateWalletAddress,
+  getWalletBalance,
+  lockTokens,
+  unlockTokens
 };
