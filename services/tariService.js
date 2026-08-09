@@ -1,6 +1,12 @@
+
 const axios = require('axios');
 
 const TARI_WALLET_RPC = process.env.TARI_WALLET_RPC || 'http://localhost:12820/json_rpc';
+
+// Cache for balance to reduce RPC calls on dashboard load
+let balanceCache = null;
+let balanceCacheTime = 0;
+const BALANCE_CACHE_TTL = 15000; // 15 seconds
 
 async function tariWalletRequest(method, params = {}) {
   try {
@@ -18,7 +24,14 @@ async function tariWalletRequest(method, params = {}) {
 }
 
 async function getBalance() {
-  return tariWalletRequest('get_balance');
+  const now = Date.now();
+  if (balanceCache && now - balanceCacheTime < BALANCE_CACHE_TTL) {
+    return balanceCache;
+  }
+  const result = await tariWalletRequest('get_balance');
+  balanceCache = result;
+  balanceCacheTime = now;
+  return result;
 }
 
 async function mintNFT(name, description, owner, metadata) {

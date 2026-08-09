@@ -1,3 +1,4 @@
+
 const { exec } = require('child_process');
 const util = require('util');
 const execPromise = util.promisify(exec);
@@ -85,7 +86,8 @@ async function osintCrawl(target) {
 }
 
 /**
- * Scansione completa (tutti gli scanner)
+ * Scansione completa (tutti gli scanner) - ottimizzata con esecuzione parallela
+ * dove possibile per migliorare le performance del dashboard
  */
 async function fullScan(target) {
   const results = {
@@ -94,15 +96,39 @@ async function fullScan(target) {
     scans: {}
   };
 
-  const scanners = [
-    { name: 'onionscan', fn: scanOnion },
-    { name: 'nmap', fn: nmapOnion },
+  // Run independent scanners in parallel for performance optimization
+  const parallelScanners = [
     { name: 'ssl', fn: sslScan },
     { name: 'headers', fn: headersScan },
+    { name: 'nmap', fn: nmapOnion }
+  ];
+
+  const sequentialScanners = [
+    { name: 'onionscan', fn: scanOnion },
     { name: 'osint', fn: osintCrawl }
   ];
 
-  for (const scanner of scanners) {
+  // Execute parallel scanners concurrently
+  const parallelResults = await Promise.allSettled(
+    parallelScanners.map(scanner => {
+      console.log(`🔍 Esecuzione parallela: ${scanner.name} su ${target}`);
+      return scanner.fn(target).then(result => ({ name: scanner.name, result }));
+    })
+  );
+
+  for (const settled of parallelResults) {
+    if (settled.status === 'fulfilled') {
+      results.scans[settled.value.name] = settled.value.result;
+    } else {
+      const scanner = parallelScanners.find(s => settled.reason && settled.reason.name === s.name);
+      if (scanner) {
+        results.scans[scanner.name] = { success: false, error: settled.reason.message };
+      }
+    }
+  }
+
+  // Execute sequential scanners
+  for (const scanner of sequentialScanners) {
     console.log(`🔍 Esecuzione: ${scanner.name} su ${target}`);
     try {
       results.scans[scanner.name] = await scanner.fn(target);
