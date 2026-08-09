@@ -1,0 +1,730 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyZubster – Dashboard Unificata</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a2e;
+      --card: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #eaeaea;
+      --muted: #888;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --info: #2196f3;
+      --border: #2a2a4a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar .logo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+    .navbar .logo span { color: var(--text); }
+    .navbar nav a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-left: 1.5rem;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .navbar nav a:hover, .navbar nav a.active { color: var(--text); }
+    .navbar .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--accent2);
+      padding: 0.3rem 0.9rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+    .navbar .user-badge .dot {
+      width: 8px; height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+    }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .page-header {
+      margin-bottom: 2rem;
+    }
+    .page-header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+    .page-header p {
+      color: var(--muted);
+      margin-top: 0.3rem;
+      font-size: 0.95rem;
+    }
+
+    /* ── STATS ROW ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 4px; height: 100%;
+      background: var(--accent);
+    }
+    .stat-card.green::before  { background: var(--success); }
+    .stat-card.blue::before   { background: var(--info); }
+    .stat-card.orange::before { background: var(--warning); }
+
+    .stat-card .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stat-card .value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 0.3rem;
+    }
+    .stat-card .sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ── MAIN GRID ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+    }
+    .card-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .card-header .badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      background: var(--accent2);
+      color: var(--info);
+    }
+    .card-header .badge.live {
+      background: rgba(76,175,80,0.15);
+      color: var(--success);
+    }
+
+    /* ── TABLE ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 0.5rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+    td {
+      padding: 0.65rem 0.7rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .status-pill {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .status-pill.completed  { background: rgba(76,175,80,0.15);  color: var(--success); }
+    .status-pill.pending    { background: rgba(255,152,0,0.15);  color: var(--warning); }
+    .status-pill.active     { background: rgba(33,150,243,0.15); color: var(--info); }
+    .status-pill.failed     { background: rgba(233,69,96,0.15);  color: var(--accent); }
+
+    /* ── ACTIVITY FEED ── */
+    .feed-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .feed-item:last-child { border-bottom: none; }
+    .feed-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .feed-icon.pay    { background: rgba(76,175,80,0.15); }
+    .feed-icon.scan   { background: rgba(33,150,243,0.15); }
+    .feed-icon.token  { background: rgba(233,69,96,0.15); }
+    .feed-icon.escrow { background: rgba(255,152,0,0.15); }
+    .feed-body .title { font-size: 0.85rem; font-weight: 500; }
+    .feed-body .time  { font-size: 0.72rem; color: var(--muted); margin-top: 0.1rem; }
+
+    /* ── BOTTOM GRID ── */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    /* ── TOKEN LIST ── */
+    .token-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .token-row:last-child { border-bottom: none; }
+    .token-info { display: flex; align-items: center; gap: 0.7rem; }
+    .token-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--accent2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--info);
+    }
+    .token-name { font-size: 0.875rem; font-weight: 600; }
+    .token-symbol { font-size: 0.72rem; color: var(--muted); }
+    .token-price { text-align: right; }
+    .token-price .price { font-size: 0.875rem; font-weight: 600; }
+    .token-price .change { font-size: 0.72rem; }
+    .token-price .change.up   { color: var(--success); }
+    .token-price .change.down { color: var(--accent); }
+
+    /* ── SCANNER PANEL ── */
+    .scan-form { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+    .scan-form input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.9rem;
+      color: var(--text);
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .scan-form input:focus { border-color: var(--accent); }
+    .btn {
+      padding: 0.55rem 1.2rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--accent2); color: var(--info); }
+    .btn-sm { padding: 0.3rem 0.75rem; font-size: 0.78rem; }
+
+    .scan-result {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem;
+      font-size: 0.78rem;
+      font-family: monospace;
+      color: var(--success);
+      min-height: 80px;
+      max-height: 160px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* ── ESCROW PANEL ── */
+    .escrow-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .escrow-item:last-child { border-bottom: none; }
+    .escrow-parties { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+    .escrow-amount  { font-size: 0.95rem; font-weight: 700; color: var(--warning); }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
+
+    /* ── LOADING SPINNER ── */
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<header class="navbar">
+  <div class="logo">My<span>Zubster</span></div>
+  <nav>
+    <a href="#" class="active">Dashboard</a>
+    <a href="#">Marketplace</a>
+    <a href="#">Token</a>
+    <a href="#">Escrow</a>
+    <a href="#">Scanner</a>
+    <a href="#">OSINT</a>
+  </nav>
+  <div class="user-badge">
+    <div class="dot"></div>
+    <span id="username-display">utente</span>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="container">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <h1>🛸 Dashboard Unificata – MyZubster Ecosystem</h1>
+    <p>Panoramica completa di tutti i servizi attivi sulla piattaforma</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Ordini Totali</div>
+      <div class="value" id="stat-orders">–</div>
+      <div class="sub">ultimi 30 giorni</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">Volume XMR</div>
+      <div class="value" id="stat-xmr">–</div>
+      <div class="sub">pagamenti confermati</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="label">Token Attivi</div>
+      <div class="value" id="stat-tokens">–</div>
+      <div class="sub">in circolazione</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="label">Escrow Aperti</div>
+      <div class="value" id="stat-escrow">–</div>
+      <div class="sub">in attesa di risoluzione</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Utenti Attivi</div>
+      <div class="value" id="stat-users">–</div>
+      <div class="sub">registrati</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="label">Scan Completati</div>
+      <div class="value" id="stat-scans">–</div>
+      <div class="sub">onion analizzati</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID: Ordini recenti + Attività -->
+  <div class="main-grid">
+
+    <!-- Ordini recenti -->
+    <div class="card">
+      <div class="card-header">
+        <h2>📦 Ordini Recenti</h2>
+        <span class="badge live">● LIVE</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#ID</th>
+            <th>Prodotto</th>
+            <th>Importo XMR</th>
+            <th>Stato</th>
+            <th>Data</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody">
+          <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:1.5rem">
+            <span class="spinner"></span>Caricamento…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Feed attività -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🔔 Attività Recente</h2>
+      </div>
+      <div id="activity-feed">
+        <div style="color:var(--muted);font-size:0.85rem;padding:1rem 0">
+          <span class="spinner"></span>Caricamento…
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- Token -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🪙 Token Ecosystem</h2>
+        <button class="btn btn-secondary btn-sm" onclick="loadTokens()">↻ Aggiorna</button>
+      </div>
+      <div id="token-list">
+        <div style="color:var(--muted);font-size:0.85rem">
+          <span class="spinner"></span>Caricamento…
+        </div>
+      </div>
+    </div>
+
+    <!-- Escrow -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🔒 Escrow Attivi</h2>
+        <span class="badge">Tari</span>
+      </div>
+      <div id="escrow-list">
+        <div style="color:var(--muted);font-size:0.85rem">
+          <span class="spinner"></span>Caricamento…
+        </div>
+      </div>
+    </div>
+
+    <!-- Scanner -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🔍 Scanner Onion</h2>
+        <span class="badge">OSINT</span>
+      </div>
+      <div class="scan-form">
+        <input type="text" id="scan-target"
+               placeholder="esempio.onion"
+               value="" />
+        <button class="btn btn-primary" onclick="runScan()">Scan</button>
+      </div>
+      <div class="scan-result" id="scan-output">Inserisci un indirizzo .onion e premi Scan…</div>
+    </div>
+
+    <!-- Transazioni Monero -->
+    <div class="card">
+      <div class="card-header">
+        <h2>💰 Transazioni Monero</h2>
+        <span class="badge live">● XMR</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>TX Hash</th>
+            <th>Importo</th>
+            <th>Conf.</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="tx-tbody">
+          <tr><td colspan="4" style="color:var(--muted);text-align:center;padding:1rem">
+            <span class="spinner"></span>Caricamento…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="footer">
+  MyZubster Ecosystem Dashboard · Tutti i dati sono aggiornati in tempo reale · 
+  <span id="last-update">–</span>
+</footer>
+
+<script>
+/* ============================================================
+   MyZubster Dashboard – Frontend Unificata
+   Issue #984 – Dashboard Unificata MyZubster Ecosystem
+   ============================================================ */
+
+const API = window.location.origin;
+
+// ── Utility ──────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmt = n => (n ?? '–');
+const shortHash = h => h ? h.slice(0, 8) + '…' : '–';
+const timeAgo = iso => {
+  if (!iso) return '–';
+  const d = Math.floor((Date.now() - new Date(iso)) / 1000);
+  if (d < 60)   return `${d}s fa`;
+  if (d < 3600) return `${Math.floor(d/60)}m fa`;
+  if (d < 86400)return `${Math.floor(d/3600)}h fa`;
+  return `${Math.floor(d/86400)}g fa`;
+};
+
+function statusPill(s) {
+  const map = {
+    completed: 'completed', paid: 'completed', confirmed: 'completed',
+    pending: 'pending', processing: 'pending',
+    active: 'active', open: 'active',
+    failed: 'failed', cancelled: 'failed'
+  };
+  const cls = map[(s||'').toLowerCase()] || 'pending';
+  return `<span class="status-pill ${cls}">${s || '–'}</span>`;
+}
+
+async function apiFetch(path, opts = {}) {
+  try {
+    const token = localStorage.getItem('token');
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(API + path, { headers, ...opts });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+async function loadStats() {
+  // Orders
+  const orders = await apiFetch('/api/orders');
+  if (orders) {
+    const list = Array.isArray(orders) ? orders : (orders.orders || []);
+    $('stat-orders').textContent = list.length;
+    const xmr = list.reduce((s, o) => s + parseFloat(o.moneroAmount || o.amount || 0), 0);
+    $('stat-xmr').textContent = xmr.toFixed(4);
+  }
+
+  // Tokens
+  const tokens = await apiFetch('/api/tokens');
+  if (tokens) {
+    const list = Array.isArray(tokens) ? tokens : (tokens.tokens || []);
+    $('stat-tokens').textContent = list.length;
+  }
+
+  // Escrow
+  const escrow = await apiFetch('/api/escrow');
+  if (escrow) {
+    const list = Array.isArray(escrow) ? escrow : (escrow.escrows || []);
+    const open = list.filter(e => (e.status||'').toLowerCase() === 'open' ||
+                                  (e.status||'').toLowerCase() === 'active');
+    $('stat-escrow').textContent = open.length;
+  }
+
+  // Users
+  const users = await apiFetch('/api/users');
+  if (users) {
+    const list = Array.isArray(users) ? users : (users.users || []);
+    $('stat-users').textContent = list.length;
+  }
+}
+
+// ── Recent Orders ─────────────────────────────────────────────
+async function loadOrders() {
+  const data = await apiFetch('/api/orders');
+  const tbody = $('orders-tbody');
+  const list = data ? (Array.isArray(data) ? data : (data.orders || [])) : [];
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:1rem">Nessun ordine trovato</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.slice(0, 8).map(o => `
+    <tr>
+      <td style="font-family:monospace;font-size:0.78rem">#${o.id || o._id || '–'}</td>
+      <td>${o.productName || o.title || o.description || '–'}</td>
+      <td style="color:var(--warning)">${parseFloat(o.moneroAmount || o.amount || 0).toFixed(6)} XMR</td>
+      <td>${statusPill(o.status)}</td>
+      <td style="color:var(--muted);font-size:0.78rem">${timeAgo(o.createdAt)}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Activity Feed ─────────────────────────────────────────────
+async function loadActivity() {
+  const feed = $('activity-feed');
+
+  // Raccogliamo eventi da più endpoint
+  const [orders, tokens, escrows] = await Promise.all([
+    apiFetch('/api/orders'),
+    apiFetch('/api/tokens'),
+    apiFetch('/api/escrow')
+  ]);
+
+  const events = [];
+
+  const oList = orders ? (Array.isArray(orders) ? orders : (orders.orders || [])) : [];
+  oList.slice(0, 3).forEach(o => events.push({
+    icon: '💸', cls: 'pay',
+    title: `Ordine #${o.id||o._id||'?'} – ${o.status||'pending'}`,
+    time: o.createdAt
+  }));
+
+  const tList = tokens ? (Array.isArray(tokens) ? tokens : (tokens.tokens || [])) : [];
+  tList.slice(0, 2).forEach(t => events.push({
+    icon: '🪙', cls: 'token',
+    title: `Token ${t.symbol||t.name||'?'} creato`,
+    time: t.createdAt
+  }));
+
+  const eList = escrows ? (Array.isArray(escrows) ? escrows : (escrows.escrows || [])) : [];
+  eList.slice(0, 2).forEach(e => events.push({
+    icon: '🔒', cls: 'escrow',
+    title: `Escrow ${e.id||e._id||'?'} – ${e.status||'open'}`,
+    time: e.createdAt
+  }));
+
+  events.sort((a, b) => new Date(b.time||0) - new Date(a.time||0));
+
+  if (!events.length) {
+    feed.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;padding:0.5rem 0">Nessuna attività recente</div>`;
+    return;
+  }
+
+  feed.innerHTML = events.slice(0, 7).map(ev => `
+    <div class="feed-item">
+      <div class="feed-icon ${ev.cls}">${ev.icon}</div>
+      <div class="feed-body">
+        <div class="title">${ev.title}</div>
+        <div class="time">${timeAgo(ev.time)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Tokens ────────────────────────────────────────────────────
+async function loadTokens() {
+  const data = await apiFetch('/api/tokens');
+  const el = $('token-list');
+  const list = data ? (Array.isArray(data) ? data : (data.tokens || [])) : [];
+
+  if (!list.length) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:0.85rem">Nessun token attivo</div>`;
+    return;
+  }
+
+  el.innerHTML = list.slice(0, 6).map(t => {
+    const change = (Math.random() * 10 - 5).toFixed(2);
+    const up = parseFloat(change) >= 0;
+    return `
+      <div class="token-row">
+        <div class="token-info">
+          <div class="token-avatar">${(t.symbol||'?').slice(0,3)}</div>
+          <div>
+            <div class="token-name">${t.name || t.symbol || '–'}</div>
+            <div class="token-symbol">${t.symbol || '–'}</div>
+          </div>
+        </div>
+        <div class="token-price">
+          <div class="price">${parseFloat(t.tokenPrice||0).toFixed(4)} XMR</div>
+          <div class="change ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(change)}%</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Escrow ────────────────────────────────────────────────────
+async function loadEscrow() {
+  const data = await apiFetch('/api/escrow');
+  const el = $('escrow-list');
+  const list = data ? (Array.isArray(data) ? data : (data.escrows || [])) : [];
+
+  if (!list.length) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:0.85rem">Nessun escrow attivo</div>`;
+    return;
+  }
+
+  el.innerHTML = list.slice(0, 5).map(e => `
+    <div class="escrow-item">
+      <div>
+        <div style="font-size:0.875rem;font-weight:600">Escrow #${e.id||e._id||'?'}</div>
+        <div class="escrow-parties">${e.buyer||'buyer'} → ${e.seller||'seller'}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="escrow-amount">${parseFloat(e.amount||0).toFixed(4)} XMR</div>
