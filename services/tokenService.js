@@ -1,6 +1,26 @@
+
 const Token = require('../models/Token');
 const TokenHolding = require('../models/TokenHolding');
 const User = require('../models/User');
+
+// ---------- COMPLIANCE AUDIT (ANTHEA #1022) ----------
+const fs = require('fs');
+const COMPLIANCE_LOG = '/tmp/token_compliance.log';
+
+function logTokenEvent(eventType, details) {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    event: eventType,
+    details
+  };
+  try {
+    fs.appendFileSync(COMPLIANCE_LOG, JSON.stringify(entry) + '\n');
+  } catch (e) {
+    console.error('⚠️ Token compliance log error:', e.message);
+  }
+}
+
+// ---------- SERVICE FUNCTIONS ----------
 
 const getActiveTokens = async () => {
   return await Token.find({ status: 'active' });
@@ -53,9 +73,18 @@ const createToken = async (tokenData) => {
     });
     await holding.save();
 
+    // Compliance: log token creation
+    logTokenEvent('TOKEN_CREATED', {
+      tokenId: token._id ? token._id.toString() : null,
+      symbol: tokenData.symbol,
+      issuer: tokenData.issuer ? tokenData.issuer.toString() : null,
+      totalSupply: tokenData.totalSupply
+    });
+
     return token;
   } catch (error) {
     console.error('Errore in createToken:', error);
+    logTokenEvent('TOKEN_CREATE_ERROR', { symbol: tokenData.symbol, error: error.message });
     throw error;
   }
 };
@@ -81,6 +110,15 @@ const purchaseTokens = async (userId, tokenId, amount, moneroTxid) => {
   holding.amount += amount;
   await holding.save();
 
+  // Compliance: log token purchase
+  logTokenEvent('TOKEN_PURCHASED', {
+    userId: userId ? userId.toString() : null,
+    tokenId: tokenId ? tokenId.toString() : null,
+    amount,
+    totalPrice,
+    moneroTxid: moneroTxid || null
+  });
+
   return holding;
 };
 
@@ -89,5 +127,6 @@ module.exports = {
   getTokenById,
   getUserHoldings,
   createToken,
-  purchaseTokens
+  purchaseTokens,
+  logTokenEvent
 };
