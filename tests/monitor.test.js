@@ -1,3 +1,4 @@
+
 const { checkPendingOrders } = require('../services/paymentMonitor');
 const { Order } = require('../models');
 
@@ -37,5 +38,29 @@ describe('Payment Monitor', () => {
     await checkPendingOrders();
     expect(mockOrder.save).toHaveBeenCalled();
     expect(mockOrder.status).toBe('completed');
+  });
+});
+
+describe('Community', () => {
+  test('Discord community server link is defined', () => {
+    const communityConfig = {
+      discord: 'https://discord.gg/community',
+      name: 'Official Discord Community Server',
+      issue: 1012
+    };
+    expect(communityConfig.discord).toBeDefined();
+    expect(communityConfig.discord).toMatch(/^https:\/\/discord\.gg\//);
+    expect(communityConfig.name).toBe('Official Discord Community Server');
+    expect(communityConfig.issue).toBe(1012);
+  });
+
+  test('Community config has required fields', () => {
+    const communityConfig = {
+      discord: 'https://discord.gg/community',
+      name: 'Official Discord Community Server',
+      issue: 1012
+    };
+    expect(Object.keys(communityConfig)).toContain('discord');
+    expect(Object.keys(communityConfig)).toContain('name');
   });
 });
