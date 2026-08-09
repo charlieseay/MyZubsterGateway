@@ -1,0 +1,976 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>MyZubster Mobile</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --primary: #6c63ff;
+      --primary-dark: #5a52d5;
+      --secondary: #ff6584;
+      --bg-dark: #1a1a2e;
+      --bg-card: #16213e;
+      --bg-input: #0f3460;
+      --text-primary: #e0e0e0;
+      --text-secondary: #a0a0b0;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --error: #f44336;
+      --border-radius: 12px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: var(--bg-card);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      border-bottom: 1px solid rgba(108, 99, 255, 0.3);
+    }
+
+    .header-logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+
+    .header-logo span {
+      color: var(--secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-icon:active {
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main {
+      padding-top: 64px;
+      padding-bottom: 80px;
+      min-height: 100vh;
+    }
+
+    /* ===== HERO SECTION ===== */
+    .hero {
+      background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-input) 100%);
+      padding: 24px 16px;
+      text-align: center;
+      border-bottom: 1px solid rgba(108, 99, 255, 0.2);
+    }
+
+    .hero h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ===== SEARCH BAR ===== */
+    .search-container {
+      padding: 16px;
+      background: var(--bg-card);
+      position: sticky;
+      top: 56px;
+      z-index: 90;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border-radius: 25px;
+      padding: 10px 16px;
+      gap: 10px;
+      border: 1px solid rgba(108, 99, 255, 0.3);
+      transition: border-color 0.2s;
+    }
+
+    .search-bar:focus-within {
+      border-color: var(--primary);
+    }
+
+    .search-bar input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-size: 15px;
+    }
+
+    .search-bar input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .search-icon {
+      color: var(--text-secondary);
+      font-size: 16px;
+    }
+
+    /* ===== CATEGORIES ===== */
+    .section {
+      padding: 20px 16px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+    }
+
+    .categories-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .categories-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .category-chip {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      background: var(--bg-input);
+      border-radius: 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .category-chip.active,
+    .category-chip:active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /* ===== STATS CARDS ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: var(--border-radius);
+      padding: 16px;
+      border: 1px solid rgba(108, 99, 255, 0.2);
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* ===== OFFER CARDS ===== */
+    .offers-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .offer-card {
+      background: var(--bg-card);
+      border-radius: var(--border-radius);
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .offer-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .offer-card:active {
+      transform: scale(0.98);
+      border-color: var(--primary);
+    }
+
+    .offer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .offer-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex: 1;
+      margin-right: 10px;
+    }
+
+    .offer-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .offer-description {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .offer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .offer-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 3px 8px;
+      background: rgba(108, 99, 255, 0.2);
+      border-radius: 10px;
+      font-size: 11px;
+      color: var(--primary);
+    }
+
+    .offer-rating {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--warning);
+    }
+
+    /* ===== WALLET SECTION ===== */
+    .wallet-card {
+      background: linear-gradient(135deg, #1a1a3e 0%, #0f3460 100%);
+      border-radius: var(--border-radius);
+      padding: 20px;
+      border: 1px solid rgba(108, 99, 255, 0.4);
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wallet-card::after {
+      content: '◎';
+      position: absolute;
+      right: -20px;
+      top: -20px;
+      font-size: 100px;
+      color: rgba(108, 99, 255, 0.1);
+    }
+
+    .wallet-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .wallet-balance {
+      font-size: 28px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 4px;
+    }
+
+    .wallet-address {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wallet-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .wallet-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px 8px;
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .wallet-btn:active {
+      background: rgba(108, 99, 255, 0.4);
+    }
+
+    .wallet-btn-icon {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    /* ===== TRANSACTIONS ===== */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-card);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .tx-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .tx-icon.incoming {
+      background: rgba(76, 175, 80, 0.2);
+      color: var(--success);
+    }
+
+    .tx-icon.outgoing {
+      background: rgba(244, 67, 54, 0.2);
+      color: var(--error);
+    }
+
+    .tx-info {
+      flex: 1;
+    }
+
+    .tx-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .tx-date {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .tx-amount {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tx-amount.incoming {
+      color: var(--success);
+    }
+
+    .tx-amount.outgoing {
+      color: var(--error);
+    }
+
+    /* ===== PROFILE ===== */
+    .profile-header {
+      text-align: center;
+      padding: 24px 16px;
+      background: var(--bg-card);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 12px;
+      border: 3px solid rgba(108, 99, 255, 0.5);
+    }
+
+    .profile-name {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .profile-username {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .profile-badges {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-verified {
+      background: rgba(76, 175, 80, 0.2);
+      color: var(--success);
+      border: 1px solid rgba(76, 175, 80, 0.3);
+    }
+
+    .badge-seller {
+      background: rgba(108, 99, 255, 0.2);
+      color: var(--primary);
+      border: 1px solid rgba(108, 99, 255, 0.3);
+    }
+
+    /* ===== SETTINGS LIST ===== */
+    .settings-list {
+      background: var(--bg-card);
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .settings-item {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      gap: 14px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      transition: background 0.2s;
+    }
+
+    .settings-item:last-child {
+      border-bottom: none;
+    }
+
+    .settings-item:active {
+      background: rgba(255,255,255,0.05);
+    }
+
+    .settings-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .settings-text {
+      flex: 1;
+    }
+
+    .settings-label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .settings-sublabel {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .settings-arrow {
+      color: var(--text-secondary);
+      font-size: 16px;
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid rgba(108, 99, 255, 0.3);
+      display: flex;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .nav-item.active .nav-icon {
+      color: var(--primary);
+    }
+
+    .nav-item.active .nav-label {
+      color: var(--primary);
+    }
+
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 25%;
+      right: 25%;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 0 0 4px 4px;
+    }
+
+    .nav-icon {
+      font-size: 22px;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+      transition: color 0.2s;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      transition: color 0.2s;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 6px;
+      right: calc(50% - 18px);
+      background: var(--secondary);
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 10px;
+      min-width: 16px;
+      text-align: center;
+    }
+
+    /* ===== PAGE VIEWS ===== */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* ===== FAB BUTTON ===== */
+    .fab {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(108, 99, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      transition: transform 0.2s;
+    }
+
+    .fab:active {
+      transform: scale(0.92);
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--bg-card);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 16px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    /* ===== FORM ELEMENTS ===== */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text-primary);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-primary:active {
+      opacity: 0.8;
+    }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 16px;
+      right: 16px;
+      background: var(--bg-input);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      z-index: 300;
+      border-left: 4px solid var(--success);
+      transform: translateY(-100px);
+      opacity: 0;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error {
+      border-left-color: var(--error);
+    }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    .empty-state-text {
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state-sub {
+      font-size: 13px;
+      opacity: 0.7;
+    }
+
+    /* ===== RESPONSIVE ADJUSTMENTS ===== */
+    @media (min-width: 480px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (min-width: 768px) {
+      .main {
+        max-width: 480px;
+        margin: 0 auto;
+      }
+
+      .header {
+        max-width: 480px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .bottom-nav {
+        max-width: 480px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .fab {
+        right: calc(50% - 220px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-logo">My<span>Zubster</span></div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="showToast('🔔 Nessuna nuova notifica', false)">🔔</button>
+      <button class="btn-icon" onclick="navigateTo('profile')">👤</button>
+    </div>
+  </header>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">
+    <span id="toast-icon">✅</span>
+    <span id="toast-text">Messaggio</span>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ===== HOME PAGE ===== -->
+    <div class="page active" id="page-home">
+
+      <!-- Hero -->
+      <div class="hero">
+        <h1>🌐 Marketplace Decentralizzato</h1>
+        <p>Compra e vendi servizi con pagamenti in Monero e Tari. Privacy garantita.</p>
+      </div>
+
+      <!-- Search -->
+      <div class="search-container">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Cerca servizi, offerte..." id="search-input">
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div class="section">
+        <div class="section-title">📂 Categorie</div>
+        <div class="categories-scroll">
+          <div class="category-chip active" onclick="filterCategory(this, 'all')">Tutti</div>
+          <div class="category-chip" onclick="filterCategory(this, 'dev')">💻 Sviluppo</div>
+          <div class="category-chip" onclick="filterCategory(this, 'design')">🎨 Design</div>
+          <div class="category-chip" onclick="filterCategory(this, 'security')">🔒 Security</div>
+          <div class="category-chip" onclick="filterCategory(this, 'writing')">✍️ Writing</div>
+          <div class="category-chip" onclick="filterCategory(this, 'marketing')">📣 Marketing</div>
+          <div class="category-chip" onclick="filterCategory(this, 'consulting')">🧠 Consulting</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="section" style="padding-top:0">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">1,247</div>
+            <div class="stat-label">Offerte Attive</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">892</div>
+            <div class="stat-label">Venditori</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">4.8⭐</div>
+            <div class="stat-label">Rating Medio</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">XMR</div>
+            <div class="stat-label">Pagamento</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offers -->
+      <div class="section" style="padding-top:0">
+        <div class="section-title">🔥 Offerte in Evidenza</div>
+        <div class="offers-grid" id="offers-list">
+
+          <div class="offer-card" onclick="showOfferDetail('Smart Contract Audit', '0.05 XMR')">
+            <div class="offer-header">
+              <div class="offer-title">Smart Contract Audit & Security Review</div>
+              <div class="offer-price">0.05 XMR</div>
+            </div>
+            <div class="offer-description">Analisi completa di smart contract per vulnerabilità, reentrancy attacks, overflow e best practices. Report dettagliato incluso.</div>
+            <div class="offer-footer">
+              <div class="offer-tags">
+                <span class="tag">Security</span>
+                <span class="tag">Blockchain</span>
+              </div>
+              <div class="offer-rating">⭐ 4.9 (47)</div>
+            </div>
+          </div>
+
+          <div class="offer-card" onclick="showOfferDetail('Web App Development', '0.12 XMR')">
+            <div class="offer-header">
+              <div class="offer-title">Full Stack Web App Development (React + Node)</div>
+              <div class="offer-price">0.12 XMR</div>
+            </div>
+            <div class="offer-description">Sviluppo applicazione web completa con React frontend, Node.js backend, MongoDB. Design responsive incluso.</div>
+            <div class="offer-footer">
