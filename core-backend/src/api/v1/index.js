@@ -1,24 +1,26 @@
+
 const express = require('express');
 const router = express.Router();
 
-// Solo bookings per ora
-const bookingRoutes = require('./bookings');
-
-// Mount routes
-router.use('/bookings', bookingRoutes);
-
-// Health check per API v1
+// Health check endpoint
 router.get('/health', (req, res) => {
-  res.json({ status: 'ok', version: 'v1', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Root route per API v1
-router.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'MyZubster API v1',
-    endpoints: ['/bookings', '/bookings/history/:userId', '/health']
-  });
-});
+// Importa sub-routes se disponibili
+try {
+  const bookingsRouter = require('../routes/bookings');
+  router.use('/bookings', bookingsRouter);
+} catch (e) {}
+
+try {
+  const authRouter = require('../../routes/auth');
+  router.use('/auth', authRouter);
+} catch (e) {}
+
+try {
+  const usersRouter = require('../../routes/users');
+  router.use('/users', usersRouter);
+} catch (e) {}
 
 module.exports = router;

@@ -1,97 +1,354 @@
+
 const swaggerJsdoc = require('swagger-jsdoc');
-const swaggerUi = require('swagger-ui-express');
 
 const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'MyZubster API v1',
+      title: 'API Documentazione Interattiva',
       version: '1.0.0',
-      description: 'MyZubster Platform API - Skill Exchange & Booking System',
+      description: 'Documentazione API interattiva per tutti i servizi backend',
       contact: {
-        name: 'Daniel Ioni',
-        email: 'admin@myzubster.com',
-        url: 'https://myzubster.com'
+        name: 'API Support',
       },
-      license: {
-        name: 'MIT / GPLv3',
-        url: 'https://github.com/h4x0rmyzubster/MyZubsterDanielIoni/blob/main/LICENSE'
-      }
     },
     servers: [
       {
-        url: 'http://localhost:5000/api/v1',
-        description: 'Development Server'
+        url: process.env.API_URL || 'http://localhost:3000',
+        description: 'Server principale',
       },
-      {
-        url: 'https://api.myzubster.com/api/v1',
-        description: 'Production Server'
-      }
     ],
     components: {
       securitySchemes: {
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
-          bearerFormat: 'JWT'
-        }
+          bearerFormat: 'JWT',
+          description: 'Inserisci il token JWT nel formato: Bearer <token>',
+        },
       },
       schemas: {
-        Booking: {
-          type: 'object',
-          properties: {
-            id: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j1' },
-            clientId: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j2' },
-            professionalId: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j3' },
-            skillId: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j4' },
-            date: { type: 'string', format: 'date-time', example: '2024-07-15T10:00:00Z' },
-            timeSlot: { type: 'string', example: '10:00-12:00' },
-            amount: { type: 'number', example: 150 },
-            status: {
-              type: 'string',
-              enum: ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'],
-              example: 'pending'
-            },
-            completedAt: { type: 'string', format: 'date-time', nullable: true },
-            createdAt: { type: 'string', format: 'date-time' },
-            updatedAt: { type: 'string', format: 'date-time' }
-          }
-        },
-        BookingHistory: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            skillTitle: { type: 'string' },
-            skillCategory: { type: 'string' },
-            clientName: { type: 'string' },
-            professionalName: { type: 'string' },
-            date: { type: 'string', format: 'date-time' },
-            timeSlot: { type: 'string' },
-            amount: { type: 'number' },
-            status: { type: 'string' },
-            completedAt: { type: 'string', format: 'date-time', nullable: true }
-          }
-        },
         Error: {
           type: 'object',
           properties: {
-            success: { type: 'boolean', example: false },
-            error: { type: 'string', example: 'Error message description' }
-          }
-        }
-      }
+            message: {
+              type: 'string',
+              description: 'Messaggio di errore',
+            },
+            code: {
+              type: 'string',
+              description: 'Codice errore',
+            },
+          },
+        },
+        User: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            username: { type: 'string' },
+            email: { type: 'string', format: 'email' },
+            createdAt: { type: 'string', format: 'date-time' },
+          },
+        },
+        Booking: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            userId: { type: 'string' },
+            serviceId: { type: 'string' },
+            status: {
+              type: 'string',
+              enum: ['pending', 'confirmed', 'completed', 'cancelled'],
+            },
+            amount: { type: 'number' },
+            createdAt: { type: 'string', format: 'date-time' },
+          },
+        },
+        Payment: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            orderId: { type: 'string' },
+            amount: { type: 'number' },
+            currency: { type: 'string' },
+            status: {
+              type: 'string',
+              enum: ['pending', 'completed', 'failed'],
+            },
+            txHash: { type: 'string' },
+          },
+        },
+      },
     },
+    security: [
+      {
+        bearerAuth: [],
+      },
+    ],
     tags: [
-      { name: 'Bookings', description: 'Endpoint per la gestione delle prenotazioni' },
-      { name: 'Health', description: 'Endpoint per il health check' }
-    ]
+      { name: 'Auth', description: 'Autenticazione e autorizzazione' },
+      { name: 'Users', description: 'Gestione utenti' },
+      { name: 'Bookings', description: 'Gestione prenotazioni' },
+      { name: 'Payments', description: 'Gestione pagamenti' },
+      { name: 'Skills', description: 'Gestione competenze' },
+      { name: 'Reviews', description: 'Gestione recensioni' },
+      { name: 'Notifications', description: 'Gestione notifiche' },
+    ],
+    paths: {
+      '/api/v1/auth/register': {
+        post: {
+          tags: ['Auth'],
+          summary: 'Registra un nuovo utente',
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['username', 'email', 'password'],
+                  properties: {
+                    username: { type: 'string', example: 'mario_rossi' },
+                    email: { type: 'string', format: 'email', example: 'mario@example.com' },
+                    password: { type: 'string', format: 'password', minLength: 8 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            201: {
+              description: 'Utente registrato con successo',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      token: { type: 'string' },
+                      user: { $ref: '#/components/schemas/User' },
+                    },
+                  },
+                },
+              },
+            },
+            400: {
+              description: 'Dati non validi',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/auth/login': {
+        post: {
+          tags: ['Auth'],
+          summary: 'Accedi con credenziali',
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['email', 'password'],
+                  properties: {
+                    email: { type: 'string', format: 'email' },
+                    password: { type: 'string', format: 'password' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: {
+              description: 'Login effettuato con successo',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      token: { type: 'string', description: 'JWT token da usare nell\'header Authorization: Bearer <token>' },
+                      user: { $ref: '#/components/schemas/User' },
+                    },
+                  },
+                },
+              },
+            },
+            401: {
+              description: 'Credenziali non valide',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/users/profile': {
+        get: {
+          tags: ['Users'],
+          summary: 'Ottieni profilo utente corrente',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: {
+              description: 'Profilo utente',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/User' },
+                },
+              },
+            },
+            401: {
+              description: 'Non autenticato - usa Authorization: Bearer <token>',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/bookings': {
+        get: {
+          tags: ['Bookings'],
+          summary: 'Lista prenotazioni',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              in: 'query',
+              name: 'status',
+              schema: {
+                type: 'string',
+                enum: ['pending', 'confirmed', 'completed', 'cancelled'],
+              },
+              description: 'Filtra per stato',
+            },
+            {
+              in: 'query',
+              name: 'page',
+              schema: { type: 'integer', default: 1 },
+            },
+            {
+              in: 'query',
+              name: 'limit',
+              schema: { type: 'integer', default: 10 },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'Lista prenotazioni',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      bookings: {
+                        type: 'array',
+                        items: { $ref: '#/components/schemas/Booking' },
+                      },
+                      total: { type: 'integer' },
+                      page: { type: 'integer' },
+                    },
+                  },
+                },
+              },
+            },
+            401: {
+              description: 'Non autenticato',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+          },
+        },
+        post: {
+          tags: ['Bookings'],
+          summary: 'Crea nuova prenotazione',
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['serviceId', 'date'],
+                  properties: {
+                    serviceId: { type: 'string' },
+                    date: { type: 'string', format: 'date-time' },
+                    notes: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            201: {
+              description: 'Prenotazione creata',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Booking' },
+                },
+              },
+            },
+            400: {
+              description: 'Dati non validi',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+            401: {
+              description: 'Non autenticato',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/payments': {
+        get: {
+          tags: ['Payments'],
+          summary: 'Lista pagamenti',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: {
+              description: 'Lista pagamenti',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/Payment' },
+                  },
+                },
+              },
+            },
+            401: {
+              description: 'Non autenticato',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/Error' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
-  apis: ['./src/api/v1/*.js']
+  apis: [],
 };
 
-const specs = swaggerJsdoc(options);
+const swaggerSpec = swaggerJsdoc(options);
 
-module.exports = {
-  swaggerUi,
-  specs
-};
+module.exports = swaggerSpec;
