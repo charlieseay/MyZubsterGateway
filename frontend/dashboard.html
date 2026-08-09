@@ -1,0 +1,651 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyZubster – Dashboard Unificata</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a2e;
+      --surface2: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #e0e0e0;
+      --text-muted: #888;
+      --success: #00d4aa;
+      --warning: #f5a623;
+      --danger: #e94560;
+      --border: #2a2a4a;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar-brand {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+    .navbar-brand span { color: var(--text); }
+    .navbar-actions { display: flex; gap: 1rem; align-items: center; }
+    .btn {
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--accent2); color: #fff; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── LAYOUT ── */
+    .layout { display: flex; min-height: calc(100vh - 60px); }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 0;
+      flex-shrink: 0;
+    }
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1.5rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      transition: background 0.2s, color 0.2s;
+      border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+    .sidebar-item.active {
+      background: var(--surface2);
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+    .sidebar-icon { font-size: 1.1rem; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; padding: 2rem; overflow-y: auto; }
+
+    /* ── SECTION TABS ── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+    .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+    .stat-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ── TABLES ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    td {
+      padding: 0.65rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-success { background: rgba(0,212,170,0.15); color: var(--success); }
+    .badge-warning { background: rgba(245,166,35,0.15); color: var(--warning); }
+    .badge-danger  { background: rgba(233,69,96,0.15);  color: var(--danger); }
+    .badge-info    { background: rgba(15,52,96,0.5);    color: #7eb8ff; }
+
+    /* ── FORMS ── */
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+    .form-control {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus { border-color: var(--accent); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    /* ── ALERTS ── */
+    .alert {
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .alert-success { background: rgba(0,212,170,0.1); border: 1px solid var(--success); color: var(--success); }
+    .alert-danger  { background: rgba(233,69,96,0.1);  border: 1px solid var(--danger);  color: var(--danger); }
+    .alert-info    { background: rgba(15,52,96,0.4);   border: 1px solid #0f3460;         color: #7eb8ff; }
+
+    /* ── PROGRESS ── */
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 0.4rem;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    /* ── SCANNER TERMINAL ── */
+    .terminal {
+      background: #000;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: #00ff41;
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* ── LOADING SPINNER ── */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── TOAST ── */
+    #toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .toast {
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #fff;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.3s ease;
+    }
+    .toast-success { background: #1a6b55; }
+    .toast-error   { background: #6b1a2a; }
+    .toast-info    { background: #1a3a6b; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .form-row { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ── LOGIN OVERLAY ── */
+    #login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .login-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem;
+      width: 360px;
+      box-shadow: var(--shadow);
+    }
+    .login-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+    .login-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN OVERLAY ══════════ -->
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="login-title">🧅 MyZubster</div>
+    <div class="login-sub">Accedi alla Dashboard Unificata</div>
+    <div id="login-error"></div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-control" id="login-username" type="text" placeholder="username" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-control" id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:0.5rem" onclick="doLogin()">Accedi</button>
+    <p style="text-align:center;margin-top:1rem;font-size:0.8rem;color:var(--text-muted)">
+      Non hai un account? <a href="#" onclick="showRegister()" style="color:var(--accent)">Registrati</a>
+    </p>
+  </div>
+</div>
+
+<!-- ══════════ NAVBAR ══════════ -->
+<nav class="navbar">
+  <div class="navbar-brand">My<span>Zubster</span></div>
+  <div class="navbar-actions">
+    <span id="nav-user" style="color:var(--text-muted);font-size:0.85rem"></span>
+    <button class="btn btn-outline" onclick="doLogout()">Logout</button>
+  </div>
+</nav>
+
+<!-- ══════════ LAYOUT ══════════ -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-item active" onclick="showSection('overview')">
+      <span class="sidebar-icon">📊</span> Overview
+    </div>
+    <div class="sidebar-item" onclick="showSection('marketplace')">
+      <span class="sidebar-icon">🛒</span> Marketplace
+    </div>
+    <div class="sidebar-item" onclick="showSection('tokens')">
+      <span class="sidebar-icon">🪙</span> Token
+    </div>
+    <div class="sidebar-item" onclick="showSection('escrow')">
+      <span class="sidebar-icon">🔐</span> Escrow
+    </div>
+    <div class="sidebar-item" onclick="showSection('orders')">
+      <span class="sidebar-icon">📦</span> Ordini
+    </div>
+    <div class="sidebar-item" onclick="showSection('reputation')">
+      <span class="sidebar-icon">⭐</span> Reputazione
+    </div>
+    <div class="sidebar-item" onclick="showSection('scanner')">
+      <span class="sidebar-icon">🔍</span> Scanner
+    </div>
+    <div class="sidebar-item" onclick="showSection('osint')">
+      <span class="sidebar-icon">🕵️</span> OSINT
+    </div>
+    <div class="sidebar-item" onclick="showSection('profile')">
+      <span class="sidebar-icon">👤</span> Profilo
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ── OVERVIEW ── -->
+    <section id="section-overview" class="section active">
+      <h2 style="margin-bottom:1.5rem">📊 Overview Ecosistema</h2>
+      <div class="stats-grid" id="overview-stats">
+        <div class="stat-card">
+          <div class="stat-label">Token Attivi</div>
+          <div class="stat-value" id="stat-tokens">–</div>
+          <div class="stat-sub">nel portafoglio</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ordini Aperti</div>
+          <div class="stat-value" id="stat-orders">–</div>
+          <div class="stat-sub">in sospeso</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Escrow Attivi</div>
+          <div class="stat-value" id="stat-escrow">–</div>
+          <div class="stat-sub">in corso</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Reputazione</div>
+          <div class="stat-value" id="stat-rep">–</div>
+          <div class="stat-sub">punteggio totale</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Offerte</div>
+          <div class="stat-value" id="stat-offers">–</div>
+          <div class="stat-sub">marketplace</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Saldo XMR</div>
+          <div class="stat-value" id="stat-xmr">–</div>
+          <div class="stat-sub">wallet</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ Attività Recente</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tipo</th><th>Descrizione</th><th>Stato</th><th>Data</th></tr>
+            </thead>
+            <tbody id="activity-table">
+              <tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Caricamento...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── MARKETPLACE ── -->
+    <section id="section-marketplace" class="section">
+      <h2 style="margin-bottom:1.5rem">🛒 Marketplace</h2>
+
+      <div class="card">
+        <div class="card-title">🔎 Cerca Offerte</div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap">
+          <input class="form-control" id="mp-search" type="text" placeholder="Cerca skill, servizio..." style="max-width:300px" />
+          <select class="form-control" id="mp-category" style="max-width:200px">
+            <option value="">Tutte le categorie</option>
+            <option value="development">Sviluppo</option>
+            <option value="design">Design</option>
+            <option value="security">Sicurezza</option>
+            <option value="osint">OSINT</option>
+            <option value="other">Altro</option>
+          </select>
+          <button class="btn btn-primary" onclick="searchOffers()">Cerca</button>
+        </div>
+      </div>
+
+      <div id="offers-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem">
+        <div style="color:var(--text-muted);padding:2rem">Caricamento offerte...</div>
+      </div>
+    </section>
+
+    <!-- ── TOKEN ── -->
+    <section id="section-tokens" class="section">
+      <h2 style="margin-bottom:1.5rem">🪙 Token & Holdings</h2>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex-wrap:wrap">
+        <!-- Token attivi -->
+        <div class="card">
+          <div class="card-title">📋 Token Attivi</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Simbolo</th><th>Nome</th><th>Prezzo</th><th>Supply</th></tr></thead>
+              <tbody id="tokens-table">
+                <tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Caricamento...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Le mie holdings -->
+        <div class="card">
+          <div class="card-title">💼 I Miei Holdings</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Token</th><th>Quantità</th><th>Valore</th></tr></thead>
+              <tbody id="holdings-table">
+                <tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Caricamento...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acquista token -->
+      <div class="card">
+        <div class="card-title">💰 Acquista Token</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Token ID</label>
+            <input class="form-control" id="buy-token-id" type="text" placeholder="ID del token" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantità</label>
+            <input class="form-control" id="buy-token-amount" type="number" placeholder="es. 100" min="1" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Monero TXID (pagamento)</label>
+          <input class="form-control" id="buy-token-txid" type="text" placeholder="txid transazione monero" />
+        </div>
+        <button class="btn btn-primary" onclick="purchaseToken()">Acquista</button>
+      </div>
+    </section>
+
+    <!-- ── ESCROW ── -->
+    <section id="section-escrow" class="section">
+      <h2 style="margin-bottom:1.5rem">🔐 Escrow</h2>
+
+      <div class="card">
+        <div class="card-title">📋 Escrow Attivi</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Buyer</th><th>Seller</th><th>Importo</th><th>Stato</th><th>Azioni</th></tr>
+            </thead>
+            <tbody id="escrow-table">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Caricamento...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">➕ Crea Escrow</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Importo (XMR)</label>
+            <input class="form-control" id="escrow-amount" type="number" placeholder="0.01" step="0.001" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seller (username)</label>
+            <input class="form-control" id="escrow-seller" type="text" placeholder="username venditore" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descrizione</label>
+          <input class="form-control" id="escrow-desc" type="text" placeholder="Descrizione del servizio" />
+        </div>
+        <button class="btn btn-primary" onclick="createEscrow()">Crea Escrow</button>
+      </div>
+    </section>
+
+    <!-- ── ORDERS ── -->
+    <section id="section-orders" class="section">
+      <h2 style="margin-bottom:1.5rem">📦 Ordini</h2>
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between">
+          <span>📋 I Miei Ordini</span>
+          <button class="btn btn-outline" style="font-size:0.8rem" onclick="loadOrders()">🔄 Aggiorna</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Offerta</th><th>Importo XMR</th><th>Stato</th><th>Data</th></tr>
+            </thead>
+            <tbody id="orders-table">
+              <tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Caricamento...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── REPUTATION ── -->
+    <section id="section-reputation" class="section">
+      <h2 style="margin-bottom:1.5rem">⭐ Reputazione & NFT</h2>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Punteggio Totale</div>
+          <div class="stat-value" id="rep-score">–</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">NFT Reputazione</div>
+          <div class="stat-value" id="rep-nfts">–</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Livello</div>
+          <div class="stat-value" id="rep-level">–</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏆 NFT di Reputazione</div>
+        <div id="nft-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem">
+          <div style="color:var(--text-muted)">Caricamento...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📝 Lascia una Recensione</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Utente</label>
+            <input class="form-control" id="review-user" type="text" placeholder="username" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Valutazione (1-5)</label>
+            <input class="form-control" id="review-rating" type="number" min="1" max="5" placeholder="5" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Commento</label>
+          <textarea class="form-control" id="review-comment" rows="3" placeholder="Descrivi la tua esperienza..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="submitReview()">Invia Recensione</button>
+      </div>
+    </section>
+
+    <!-- ── SCANNER ── -->
+    <section id="section-scanner" class="section">
+      <h2 style="margin-bottom:1.5rem">🔍 Scanner Onion</h2>
+
+      <div class="card">
+        <div class="card-title">🎯 Target</div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end">
+          <div class="form-group" style="flex:1;min-width:200px;margin-bottom:0">
+            <label class="form-label">Indirizzo .onion</label>
+            <input class="form-control" id="scan-target" type="text" placeholder="xxxxxxxxxxxxxxxx.onion" />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Tipo Scansione</label>
+            <select class="form-control" id="scan-type">
+              <option value="headers">Headers</option>
+              <option value="onionscan">OnionScan</option>
+              <option value="nmap">Nmap</option>
+              <option value="ssl">SSL/TLS</option>
+              <option value="full">Completa</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="scan-btn" onclick="runScan()">▶ Avvia</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🖥️ Output Scanner</div>
+        <div class="terminal" id="scanner-output">In attesa di avvio scansione...</div>
+      </div>
+
+      <div class="card" id="scan-results-card" style="display:none">
+        <div class="card-title">📊 Risultati</div>
+        <pre id="scan-results" style="font-size:0.85rem;color:var(--text);overflow-x:auto;white-space:pre-wrap"></pre>
+      </div>
+    </section>
+
+    <!-- ── OSINT ── -->
+    <section id="section-osint" class="section">
+      <h2 style="margin-bottom:1.5rem">🕵️ OSINT Crawler</h2>
+
+      <div class="card">
+        <div class="card-title">🎯 Configurazione Crawl</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">URL Target (.onion)</label>
+            <input class="form-control" id
