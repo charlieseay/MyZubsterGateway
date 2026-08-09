@@ -1,76 +1,70 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
-const tokenService = require('../services/tokenService');
+const authenticate = require('../middleware/auth');
+const {
+  getActiveTokens,
+  getTokenById,
+  getUserHoldings,
+  createToken,
+  purchaseTokens
+} = require('../services/tokenService');
 
-// GET /api/tokens - Lista token attivi
+// Public endpoint - list active tokens
 router.get('/', async (req, res) => {
   try {
-    const tokens = await tokenService.getActiveTokens();
+    // Reject api_key in query string (API Security Checklist anti-pattern)
+    if (req.query.api_key || req.query.apikey || req.query.token || req.query.access_token) {
+      return res.status(400).json({ 
+        error: 'Security violation: credentials must not be passed as query parameters.' 
+      });
+    }
+    const tokens = await getActiveTokens();
     res.json(tokens);
   } catch (error) {
-    console.error('Errore recupero token:', error);
-    res.status(500).json({ error: 'Errore nel recupero dei token' });
+    res.status(500).json({ error: error.message });
   }
 });
 
-// GET /api/tokens/holdings - Holding utente (DEVE essere PRIMA di /:id)
-router.get('/holdings', auth, async (req, res) => {
-  try {
-    const holdings = await tokenService.getUserHoldings(req.user._id);
-    res.json(holdings);
-  } catch (error) {
-    console.error('Errore recupero holding:', error);
-    res.status(500).json({ error: 'Errore nel recupero del token' });
-  }
-});
-
-// GET /api/tokens/:id - Dettaglio token
+// Public endpoint - get token by ID
 router.get('/:id', async (req, res) => {
   try {
-    const token = await tokenService.getTokenById(req.params.id);
+    const token = await getTokenById(req.params.id);
     if (!token) return res.status(404).json({ error: 'Token non trovato' });
     res.json(token);
   } catch (error) {
-    console.error('Errore recupero token:', error);
-    res.status(500).json({ error: 'Errore nel recupero del token' });
+    res.status(500).json({ error: error.message });
   }
 });
 
-// POST /api/tokens - Crea token (solo issuer)
-router.post('/', auth, async (req, res) => {
+// Protected endpoints require authentication
+router.post('/', authenticate, async (req, res) => {
   try {
-    const { name, symbol, totalSupply, assetValue, tokenPrice, assetType, assetDescription, assetLocation, blockchain } = req.body;
-    const tokenData = {
-      name,
-      symbol,
-      totalSupply,
-      assetValue,
-      tokenPrice,
-      assetType,
-      assetDescription,
-      assetLocation: assetLocation || '',
-      blockchain: blockchain || 'tari',
-      issuer: req.user._id,
-    };
-    const token = await tokenService.createToken(tokenData);
-    res.status(201).json({ success: true, token });
+    const token = await createToken(req.body);
+    res.status(201).json(token);
   } catch (error) {
-    console.error('Errore creazione token:', error);
-    res.status(500).json({ error: 'Errore nella creazione del token' });
+    res.status(400).json({ error: error.message });
   }
 });
 
-// POST /api/tokens/:id/purchase - Acquista token
-router.post('/:id/purchase', auth, async (req, res) => {
+router.get('/user/:userId/holdings', authenticate, async (req, res) => {
+  try {
+    const holdings = await getUserHoldings(req.params.userId);
+    res.json(holdings);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/:id/purchase', authenticate, async (req, res) => {
   try {
     const { amount, moneroTxid } = req.body;
-    const holding = await tokenService.purchaseTokens(req.user._id, req.params.id, amount, moneroTxid);
-    res.json({ success: true, holding });
+    const holding = await purchaseTokens(req.user.id, req.params.id, amount, moneroTxid);
+    res.json(holding);
   } catch (error) {
-    console.error('Errore acquisto token:', error);
-    res.status(500).json({ error: 'Errore nell\'acquisto dei token' });
+    res.status(400).json({ error: error.message });
   }
 });
 
 module.exports = router;
+    
