@@ -1,0 +1,611 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mappa Interattiva Hera</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #333;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      color: #7c3aed;
+      letter-spacing: 0.05em;
+    }
+    header .subtitle {
+      font-size: 0.85rem;
+      color: #888;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      height: calc(100vh - 64px);
+    }
+    .sidebar {
+      background: #111118;
+      border-right: 1px solid #222;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+    .sidebar h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #7c3aed;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #222;
+    }
+    .filter-group {
+      margin-bottom: 1.5rem;
+    }
+    .filter-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: #aaa;
+      margin-bottom: 0.4rem;
+    }
+    .filter-group select,
+    .filter-group input[type="text"] {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .filter-group select:focus,
+    .filter-group input[type="text"]:focus {
+      border-color: #7c3aed;
+    }
+    .node-list {
+      list-style: none;
+    }
+    .node-item {
+      background: #1a1a2e;
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .node-item:hover {
+      border-color: #7c3aed;
+      background: #1f1f35;
+    }
+    .node-item.active {
+      border-color: #7c3aed;
+      background: #2a1a4e;
+    }
+    .node-item .node-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e0e0e0;
+    }
+    .node-item .node-type {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 0.2rem;
+    }
+    .node-item .node-status {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+    }
+    .status-online { background: #22c55e; }
+    .status-offline { background: #ef4444; }
+    .status-unknown { background: #f59e0b; }
+    .map-area {
+      position: relative;
+      background: #0d0d1a;
+      overflow: hidden;
+    }
+    #heraCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .map-controls {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      z-index: 10;
+    }
+    .map-controls button {
+      background: #1a1a2e;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      width: 36px;
+      height: 36px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .map-controls button:hover {
+      border-color: #7c3aed;
+      background: #2a1a4e;
+    }
+    .tooltip {
+      position: absolute;
+      background: #1a1a2e;
+      border: 1px solid #7c3aed;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.8rem;
+      color: #e0e0e0;
+      pointer-events: none;
+      z-index: 20;
+      max-width: 220px;
+      box-shadow: 0 4px 24px rgba(124,58,237,0.2);
+      display: none;
+    }
+    .tooltip .t-name { font-weight: 700; font-size: 0.9rem; color: #a78bfa; margin-bottom: 0.3rem; }
+    .tooltip .t-row { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.2rem; }
+    .tooltip .t-label { color: #888; }
+    .tooltip .t-value { color: #e0e0e0; }
+    .legend {
+      position: absolute;
+      bottom: 1rem;
+      left: 1rem;
+      background: rgba(17,17,24,0.9);
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      z-index: 10;
+    }
+    .legend h4 { color: #7c3aed; margin-bottom: 0.5rem; font-size: 0.8rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .legend-line { width: 20px; height: 2px; }
+    .stats-bar {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      display: flex;
+      gap: 0.75rem;
+      z-index: 10;
+    }
+    .stat-chip {
+      background: rgba(17,17,24,0.9);
+      border: 1px solid #333;
+      border-radius: 20px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.75rem;
+      color: #aaa;
+    }
+    .stat-chip span { color: #a78bfa; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🗺 Mappa Interattiva Hera</h1>
+      <div class="subtitle">Visualizzazione nodi e connessioni della rete</div>
+    </div>
+  </header>
+  <div class="container">
+    <aside class="sidebar">
+      <h2>Filtri</h2>
+      <div class="filter-group">
+        <label>Cerca nodo</label>
+        <input type="text" id="searchInput" placeholder="Nome o indirizzo..." />
+      </div>
+      <div class="filter-group">
+        <label>Tipo nodo</label>
+        <select id="typeFilter">
+          <option value="all">Tutti</option>
+          <option value="marketplace">Marketplace</option>
+          <option value="escrow">Escrow</option>
+          <option value="relay">Relay</option>
+          <option value="gateway">Gateway</option>
+          <option value="service">Servizio</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Stato</label>
+        <select id="statusFilter">
+          <option value="all">Tutti</option>
+          <option value="online">Online</option>
+          <option value="offline">Offline</option>
+          <option value="unknown">Sconosciuto</option>
+        </select>
+      </div>
+      <h2 style="margin-top:1rem">Nodi (<span id="nodeCount">0</span>)</h2>
+      <ul class="node-list" id="nodeList"></ul>
+    </aside>
+    <div class="map-area">
+      <canvas id="heraCanvas"></canvas>
+      <div class="stats-bar">
+        <div class="stat-chip">Nodi: <span id="statTotal">0</span></div>
+        <div class="stat-chip">Online: <span id="statOnline">0</span></div>
+        <div class="stat-chip">Connessioni: <span id="statEdges">0</span></div>
+      </div>
+      <div class="map-controls">
+        <button id="zoomIn" title="Zoom in">+</button>
+        <button id="zoomOut" title="Zoom out">−</button>
+        <button id="resetView" title="Reset vista">⌂</button>
+        <button id="refreshMap" title="Aggiorna">↻</button>
+      </div>
+      <div class="legend">
+        <h4>Legenda</h4>
+        <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div> Marketplace</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9"></div> Escrow</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div> Relay</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Gateway</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ec4899"></div> Servizio</div>
+        <div class="legend-item" style="margin-top:0.5rem">
+          <div class="legend-line" style="background:#7c3aed;opacity:0.7"></div> Connessione attiva
+        </div>
+        <div class="legend-item">
+          <div class="legend-line" style="background:#444;border-top:1px dashed #666"></div> Connessione inattiva
+        </div>
+      </div>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+  </div>
+
+  <script>
+    // ─── DATA ───────────────────────────────────────────────────────────────────
+    const NODE_TYPES = {
+      marketplace: { color: '#7c3aed', radius: 18 },
+      escrow:      { color: '#0ea5e9', radius: 14 },
+      relay:       { color: '#22c55e', radius: 12 },
+      gateway:     { color: '#f59e0b', radius: 16 },
+      service:     { color: '#ec4899', radius: 12 }
+    };
+
+    const STATUSES = ['online', 'online', 'online', 'offline', 'unknown'];
+
+    function randomStatus() {
+      return STATUSES[Math.floor(Math.random() * STATUSES.length)];
+    }
+
+    function generateNodes() {
+      const types = Object.keys(NODE_TYPES);
+      const nodes = [
+        { id: 0,  name: 'Hera Core',       type: 'marketplace', status: 'online',  uptime: '99.9%', latency: '12ms',  peers: 8  },
+        { id: 1,  name: 'Escrow Alpha',     type: 'escrow',      status: 'online',  uptime: '98.2%', latency: '45ms',  peers: 4  },
+        { id: 2,  name: 'Relay Nord',       type: 'relay',       status: 'online',  uptime: '97.5%', latency: '28ms',  peers: 6  },
+        { id: 3,  name: 'Gateway EU-1',     type: 'gateway',     status: 'online',  uptime: '99.1%', latency: '18ms',  peers: 5  },
+        { id: 4,  name: 'Servizio OSINT',   type: 'service',     status: 'online',  uptime: '95.0%', latency: '67ms',  peers: 3  },
+        { id: 5,  name: 'Escrow Beta',      type: 'escrow',      status: 'offline', uptime: '0%',    latency: 'N/A',   peers: 0  },
+        { id: 6,  name: 'Relay Sud',        type: 'relay',       status: 'online',  uptime: '96.8%', latency: '33ms',  peers: 5  },
+        { id: 7,  name: 'Gateway AS-1',     type: 'gateway',     status: 'unknown', uptime: '?',     latency: '?',     peers: 2  },
+        { id: 8,  name: 'Servizio Token',   type: 'service',     status: 'online',  uptime: '99.3%', latency: '22ms',  peers: 4  },
+        { id: 9,  name: 'Relay Est',        type: 'relay',       status: 'online',  uptime: '94.1%', latency: '55ms',  peers: 3  },
+        { id: 10, name: 'Escrow Gamma',     type: 'escrow',      status: 'online',  uptime: '97.9%', latency: '40ms',  peers: 4  },
+        { id: 11, name: 'Marketplace B',    type: 'marketplace', status: 'online',  uptime: '98.7%', latency: '15ms',  peers: 7  },
+        { id: 12, name: 'Servizio Scanner', type: 'service',     status: 'unknown', uptime: '?',     latency: '?',     peers: 1  },
+        { id: 13, name: 'Gateway US-1',     type: 'gateway',     status: 'online',  uptime: '99.5%', latency: '80ms',  peers: 5  },
+        { id: 14, name: 'Relay Ovest',      type: 'relay',       status: 'offline', uptime: '0%',    latency: 'N/A',   peers: 0  },
+      ];
+      return nodes;
+    }
+
+    const EDGES = [
+      [0,1],[0,2],[0,3],[0,8],[0,11],
+      [1,6],[1,10],[2,6],[2,9],[3,7],
+      [3,13],[4,0],[4,8],[5,1],[6,9],
+      [7,13],[8,10],[8,12],[9,14],[10,11],
+      [11,13],[12,4],[13,3],[14,2],[0,4]
+    ];
+
+    // ─── STATE ──────────────────────────────────────────────────────────────────
+    let nodes = generateNodes();
+    let filteredNodes = [...nodes];
+    let scale = 1;
+    let offsetX = 0, offsetY = 0;
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let selectedNode = null;
+    let hoveredNode = null;
+    let nodePositions = {};
+    let animFrame = null;
+    let pulseT = 0;
+
+    // ─── CANVAS SETUP ───────────────────────────────────────────────────────────
+    const canvas = document.getElementById('heraCanvas');
+    const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('tooltip');
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      layoutNodes();
+    }
+
+    function layoutNodes() {
+      const W = canvas.width;
+      const H = canvas.height;
+      const cx = W / 2;
+      const cy = H / 2;
+      const R1 = Math.min(W, H) * 0.18;
+      const R2 = Math.min(W, H) * 0.35;
+      const R3 = Math.min(W, H) * 0.46;
+
+      // Place core at center, others in rings
+      nodePositions[0] = { x: cx, y: cy };
+      nodePositions[11] = { x: cx + R1 * Math.cos(1.2), y: cy + R1 * Math.sin(1.2) };
+
+      const ring2 = [1, 3, 4, 8, 10];
+      ring2.forEach((id, i) => {
+        const angle = (i / ring2.length) * Math.PI * 2 - Math.PI / 2;
+        nodePositions[id] = { x: cx + R2 * Math.cos(angle), y: cy + R2 * Math.sin(angle) };
+      });
+
+      const ring3 = [2, 5, 6, 7, 9, 12, 13, 14];
+      ring3.forEach((id, i) => {
+        const angle = (i / ring3.length) * Math.PI * 2 - Math.PI / 6;
+        nodePositions[id] = { x: cx + R3 * Math.cos(angle), y: cy + R3 * Math.sin(angle) };
+      });
+    }
+
+    // ─── DRAWING ────────────────────────────────────────────────────────────────
+    function worldToScreen(x, y) {
+      return {
+        x: (x + offsetX) * scale + canvas.width / 2 * (1 - scale) + canvas.width / 2 * (scale - 1),
+        y: (y + offsetY) * scale + canvas.height / 2 * (1 - scale) + canvas.height / 2 * (scale - 1)
+      };
+    }
+
+    function toScreen(x, y) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      return {
+        x: cx + (x - cx + offsetX) * scale,
+        y: cy + (y - cy + offsetY) * scale
+      };
+    }
+
+    function isNodeVisible(id) {
+      return filteredNodes.some(n => n.id === id);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Background grid
+      drawGrid();
+
+      // Edges
+      EDGES.forEach(([a, b]) => {
+        if (!nodePositions[a] || !nodePositions[b]) return;
+        const pa = toScreen(nodePositions[a].x, nodePositions[a].y);
+        const pb = toScreen(nodePositions[b].x, nodePositions[b].y);
+        const nodeA = nodes.find(n => n.id === a);
+        const nodeB = nodes.find(n => n.id === b);
+        const active = nodeA && nodeB && nodeA.status === 'online' && nodeB.status === 'online';
+        const bothVisible = isNodeVisible(a) && isNodeVisible(b);
+
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+
+        if (!bothVisible) {
+          ctx.strokeStyle = 'rgba(50,50,60,0.3)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([]);
+        } else if (active) {
+          ctx.strokeStyle = 'rgba(124,58,237,0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([]);
+        } else {
+          ctx.strokeStyle = 'rgba(80,80,100,0.35)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      // Animated data packets on active edges
+      pulseT += 0.012;
+      EDGES.forEach(([a, b], idx) => {
+        if (!nodePositions[a] || !nodePositions[b]) return;
+        const nodeA = nodes.find(n => n.id === a);
+        const nodeB = nodes.find(n => n.id === b);
+        if (!nodeA || !nodeB || nodeA.status !== 'online' || nodeB.status !== 'online') return;
+        if (!isNodeVisible(a) || !isNodeVisible(b)) return;
+
+        const t = ((pulseT + idx * 0.37) % 1);
+        const pa = toScreen(nodePositions[a].x, nodePositions[a].y);
+        const pb = toScreen(nodePositions[b].x, nodePositions[b].y);
+        const px = pa.x + (pb.x - pa.x) * t;
+        const py = pa.y + (pb.y - pa.y) * t;
+
+        ctx.beginPath();
+        ctx.arc(px, py, 2.5 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(167,139,250,0.8)';
+        ctx.fill();
+      });
+
+      // Nodes
+      filteredNodes.forEach(node => {
+        if (!nodePositions[node.id]) return;
+        const p = toScreen(nodePositions[node.id].x, nodePositions[node.id].y);
+        const cfg = NODE_TYPES[node.type];
+        const r = cfg.radius * scale;
+        const isSelected = selectedNode && selectedNode.id === node.id;
+        const isHovered = hoveredNode && hoveredNode.id === node.id;
+
+        // Glow for selected/hovered
+        if (isSelected || isHovered) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r + 8 * scale, 0, Math.PI * 2);
+          const grd = ctx.createRadialGradient(p.x, p.y, r, p.x, p.y, r + 8 * scale);
+          grd.addColorStop(0, cfg.color + '55');
+          grd.addColorStop(1, 'transparent');
+          ctx.fillStyle = grd;
+          ctx.fill();
+        }
+
+        // Pulse ring for online nodes
+        if (node.status === 'online') {
+          const pulse = 0.5 + 0.5 * Math.sin(pulseT * 3 + node.id);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r + 4 * scale * pulse, 0, Math.PI * 2);
+          ctx.strokeStyle = cfg.color + '44';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        // Node circle
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
+        grad.addColorStop(0, cfg.color + 'ee');
+        grad.addColorStop(1, cfg.color + '88');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Border
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = isSelected ? '#fff' : cfg.color;
+        ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Status dot
+        const statusColors = { online: '#22c55e', offline: '#ef4444', unknown: '#f59e0b' };
+        ctx.beginPath();
+        ctx.arc(p.x + r * 0.65, p.y - r * 0.65, 4 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = statusColors[node.status] || '#888';
+        ctx.fill();
+        ctx.strokeStyle = '#0d0d1a';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Label
+        if (scale > 0.6) {
+          ctx.font = `${Math.max(9, 11 * scale)}px 'Segoe UI', sans-serif`;
+          ctx.fillStyle = '#e0e0e0';
+          ctx.textAlign = 'center';
+          ctx.fillText(node.name, p.x, p.y + r + 14 * scale);
+        }
+      });
+
+      animFrame = requestAnimationFrame(draw);
+    }
+
+    function drawGrid() {
+      const step = 60 * scale;
+      const cx = canvas.width / 2 + offsetX * scale;
+      const cy = canvas.height / 2 + offsetY * scale;
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+
+      const startX = cx % step;
+      for (let x = startX; x < canvas.width; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      const startY = cy % step;
+      for (let y = startY; y < canvas.height; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+    }
+
+    // ─── INTERACTION ────────────────────────────────────────────────────────────
+    function getNodeAtPos(mx, my) {
+      for (const node of filteredNodes) {
+        if (!nodePositions[node.id]) continue;
+        const p = toScreen(nodePositions[node.id].x, nodePositions[node.id].y);
+        const r = NODE_TYPES[node.type].radius * scale + 4;
+        const dx = mx - p.x, dy = my - p.y;
+        if (dx * dx + dy * dy <= r * r) return node;
+      }
+      return null;
+    }
+
+    canvas.addEventListener('mousedown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const node = getNodeAtPos(mx, my);
+      if (node) {
+        selectedNode = node;
+        highlightNodeInList(node.id);
+      } else {
+        isDragging = true;
+        dragStart = { x: e.clientX - offsetX * scale, y: e.clientY - offsetY * scale };
+      }
+    });
+
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      if (isDragging) {
+        offsetX = (e.clientX - dragStart.x) / scale;
+        offsetY = (e.clientY - dragStart.y) / scale;
+        return;
+      }
+
+      const node = getNodeAtPos(mx, my);
+      hoveredNode = node;
+      canvas.style.cursor = node ? 'pointer' : 'grab';
+
+      if (node) {
+        tooltip.style.display = 'block';
+        tooltip.style.left = (e.clientX - rect.left + 12) + 'px';
+        tooltip.style.top = (e.clientY - rect.top - 10) + 'px';
+        tooltip.innerHTML = `
+          <div class="t-name">${node.name}</div>
+          <div class="t-row"><span class="t-label">Tipo</span><span class="t-value">${node.type}</span></div>
+          <div class="t-row"><span class="t-label">Stato</span><span class="t-value">${node.status}</span></div>
+          <div class="t-row"><span class="t-label">Uptime</span><span class="t-value">${node.uptime}</span></div>
+          <div class="t-row"><span class="t-label">Latenza</span><span class="t-value">${node.latency}</span></div>
+          <div class="t-row"><span class="t-label">Peer</span><span class="t-value">${node.peers}</span></div>
+        `;
+      } else {
+        tooltip.style.display = 'none';
+      }
+    });
+
+    canvas.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('mouseleave', () => {
+      isDragging = false;
+      hoveredNode = null;
+      tooltip.style.display = 'none';
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      scale = Math.min(3, Math.max(0.3, scale * factor));
+    }, { passive: false });
+
+    document.getElementById('zoomIn').addEventListener('click', () => {
+      scale = Math.min(3, scale * 1.2);
+    });
+    document.getElementById('zoomOut').addEventListener('click', () => {
+      scale = Math.max(0.3, scale / 1.2);
