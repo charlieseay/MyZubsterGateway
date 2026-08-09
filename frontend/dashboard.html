@@ -1,0 +1,672 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyZubster Ecosystem – Dashboard Unificata</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --card: #161920;
+      --border: #2a2d3a;
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--green);
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .container { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .card-icon { font-size: 1.4rem; }
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .metric-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+    }
+    .metric-change {
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .neutral { color: var(--yellow); }
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(124,58,237,0.05); }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+    .badge-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .badge-blue { background: rgba(6,182,212,0.15); color: var(--accent2); }
+    .badge-purple { background: rgba(124,58,237,0.15); color: var(--accent); }
+    .progress-bar {
+      background: var(--border);
+      border-radius: 999px;
+      height: 6px;
+      margin-top: 0.5rem;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .service-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .service-row:last-child { border-bottom: none; }
+    .service-name { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+    .service-status { font-size: 0.8rem; }
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .activity-text { flex: 1; }
+    .activity-title { font-size: 0.85rem; font-weight: 500; }
+    .activity-time { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+    .chart-placeholder {
+      height: 120px;
+      background: linear-gradient(180deg, rgba(124,58,237,0.1) 0%, transparent 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 0 8px 8px;
+    }
+    .bar {
+      flex: 1;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+      border-radius: 3px 3px 0 0;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+    }
+    .bar:hover { opacity: 1; }
+    .wallet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .wallet-row:last-child { border-bottom: none; }
+    .wallet-addr { color: var(--muted); font-family: monospace; font-size: 0.78rem; }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .tab {
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    .tab:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+    .refresh-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.3rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+    #lastUpdate { font-size: 0.75rem; color: var(--muted); }
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading { opacity: 0.5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌐 MyZubster Ecosystem</h1>
+  <div style="display:flex;align-items:center;gap:1.5rem;">
+    <span id="lastUpdate">Aggiornato: --</span>
+    <button class="refresh-btn" onclick="loadAll()">⟳ Aggiorna</button>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      Sistema Online
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPI Row -->
+  <div class="grid-4" id="kpiRow">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Ordini Attivi</span>
+        <span class="card-icon">📦</span>
+      </div>
+      <div class="metric-value" id="kpi-orders">--</div>
+      <div class="metric-sub">Ordini in corso</div>
+      <div class="metric-change up" id="kpi-orders-change">↑ caricamento...</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Volume XMR (24h)</span>
+        <span class="card-icon">💰</span>
+      </div>
+      <div class="metric-value" id="kpi-xmr">--</div>
+      <div class="metric-sub">Monero processato</div>
+      <div class="metric-change neutral" id="kpi-xmr-change">⟳ caricamento...</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Token Attivi</span>
+        <span class="card-icon">🪙</span>
+      </div>
+      <div class="metric-value" id="kpi-tokens">--</div>
+      <div class="metric-sub">Token in circolazione</div>
+      <div class="metric-change up" id="kpi-tokens-change">↑ caricamento...</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Escrow Aperti</span>
+        <span class="card-icon">🔒</span>
+      </div>
+      <div class="metric-value" id="kpi-escrow">--</div>
+      <div class="metric-sub">In attesa di sblocco</div>
+      <div class="metric-change yellow" id="kpi-escrow-change">⟳ caricamento...</div>
+    </div>
+  </div>
+
+  <!-- Charts + Activity -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="section-title">📊 Volume Transazioni (7gg)</span>
+        <div class="tabs">
+          <button class="tab active" onclick="switchChart('xmr',this)">XMR</button>
+          <button class="tab" onclick="switchChart('orders',this)">Ordini</button>
+        </div>
+      </div>
+      <div class="chart-placeholder" id="chartBars">
+        <!-- bars injected by JS -->
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:0.5rem;font-size:0.72rem;color:var(--muted)" id="chartLabels"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="section-title">⚡ Attività Recente</span>
+      </div>
+      <div id="activityFeed">
+        <div style="color:var(--muted);font-size:0.85rem;">Caricamento...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marketplace + Tokens -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">🛒 Marketplace – Offerte Recenti</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Titolo</th>
+            <th>Categoria</th>
+            <th>Prezzo XMR</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="marketplaceTable">
+          <tr><td colspan="4" style="color:var(--muted)">Caricamento...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title">🪙 Token Ecosystem</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Simbolo</th>
+            <th>Nome</th>
+            <th>Supply</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="tokensTable">
+          <tr><td colspan="4" style="color:var(--muted)">Caricamento...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Services Status + Orders -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="section-title">🔧 Stato Servizi</div>
+      <div id="servicesStatus">
+        <div style="color:var(--muted);font-size:0.85rem;">Caricamento...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">📋 Ordini Recenti</div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Importo XMR</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTable">
+          <tr><td colspan="3" style="color:var(--muted)">Caricamento...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title">🔐 Escrow Attivi</div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Importo</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="escrowTable">
+          <tr><td colspan="3" style="color:var(--muted)">Caricamento...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Scanner + Wallet -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">🔍 Scanner OSINT – Ultime Scansioni</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Tipo</th>
+            <th>Timestamp</th>
+            <th>Esito</th>
+          </tr>
+        </thead>
+        <tbody id="scannerTable">
+          <tr><td colspan="4" style="color:var(--muted)">Caricamento...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title">💳 Wallet Monero</div>
+      <div id="walletInfo">
+        <div style="color:var(--muted);font-size:0.85rem;">Caricamento...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const API_BASE = window.location.origin;
+
+// ─── CHART DATA ──────────────────────────────────────────────────────────────
+const chartData = {
+  xmr:    [0.12, 0.34, 0.28, 0.51, 0.19, 0.67, 0.44],
+  orders: [3, 7, 5, 12, 4, 9, 6]
+};
+const chartLabels = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+
+function renderChart(type) {
+  const bars = document.getElementById('chartBars');
+  const labels = document.getElementById('chartLabels');
+  const data = chartData[type];
+  const max = Math.max(...data);
+  bars.innerHTML = data.map(v => {
+    const pct = Math.round((v / max) * 100);
+    return `<div class="bar" style="height:${pct}%" title="${v}"></div>`;
+  }).join('');
+  labels.innerHTML = chartLabels.map(l => `<span>${l}</span>`).join('');
+}
+
+function switchChart(type, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderChart(type);
+}
+
+// ─── FETCH HELPERS ────────────────────────────────────────────────────────────
+async function apiFetch(path) {
+  try {
+    const r = await fetch(API_BASE + path, {
+      headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+    });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+// ─── LOADERS ─────────────────────────────────────────────────────────────────
+
+async function loadOrders() {
+  const data = await apiFetch('/api/orders');
+  const orders = Array.isArray(data) ? data : (data?.orders || []);
+  const pending = orders.filter(o => o.status === 'pending').length;
+  const completed = orders.filter(o => o.status === 'completed').length;
+
+  document.getElementById('kpi-orders').textContent = pending;
+  document.getElementById('kpi-orders-change').textContent = `✓ ${completed} completati`;
+  document.getElementById('kpi-orders-change').className = 'metric-change up';
+
+  const tbody = document.getElementById('ordersTable');
+  if (!orders.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted)">Nessun ordine</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.slice(0, 6).map(o => `
+    <tr>
+      <td style="font-family:monospace;font-size:0.78rem">#${String(o.id||o._id||'').slice(-6)}</td>
+      <td>${o.moneroAmount || o.amount || '–'} XMR</td>
+      <td><span class="badge ${statusBadge(o.status)}">${o.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+async function loadTokens() {
+  const data = await apiFetch('/api/tokens');
+  const tokens = Array.isArray(data) ? data : (data?.tokens || []);
+  document.getElementById('kpi-tokens').textContent = tokens.length;
+  document.getElementById('kpi-tokens-change').textContent = `↑ ${tokens.filter(t=>t.status==='active').length} attivi`;
+
+  const tbody = document.getElementById('tokensTable');
+  if (!tokens.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">Nessun token</td></tr>';
+    return;
+  }
+  tbody.innerHTML = tokens.slice(0, 6).map(t => `
+    <tr>
+      <td><strong>${t.symbol || '–'}</strong></td>
+      <td>${t.name || '–'}</td>
+      <td>${(t.totalSupply||0).toLocaleString()}</td>
+      <td><span class="badge ${t.status==='active'?'badge-green':'badge-yellow'}">${t.status||'–'}</span></td>
+    </tr>
+  `).join('');
+}
+
+async function loadMarketplace() {
+  const data = await apiFetch('/api/offers');
+  const offers = Array.isArray(data) ? data : (data?.offers || []);
+
+  const tbody = document.getElementById('marketplaceTable');
+  if (!offers.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">Nessuna offerta</td></tr>';
+    return;
+  }
+  tbody.innerHTML = offers.slice(0, 6).map(o => `
+    <tr>
+      <td>${o.title || o.name || '–'}</td>
+      <td><span class="badge badge-blue">${o.category || '–'}</span></td>
+      <td>${o.price || o.priceXMR || '–'}</td>
+      <td><span class="badge ${statusBadge(o.status)}">${o.status || 'active'}</span></td>
+    </tr>
+  `).join('');
+}
+
+async function loadEscrow() {
+  const data = await apiFetch('/api/escrow');
+  const escrows = Array.isArray(data) ? data : (data?.escrows || []);
+  const open = escrows.filter(e => e.status === 'pending' || e.status === 'open').length;
+  document.getElementById('kpi-escrow').textContent = open;
+  document.getElementById('kpi-escrow-change').textContent = `${escrows.length} totali`;
+
+  const tbody = document.getElementById('escrowTable');
+  if (!escrows.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted)">Nessun escrow</td></tr>';
+    return;
+  }
+  tbody.innerHTML = escrows.slice(0, 6).map(e => `
+    <tr>
+      <td style="font-family:monospace;font-size:0.78rem">#${String(e.id||e._id||'').slice(-6)}</td>
+      <td>${e.amount || '–'} XMR</td>
+      <td><span class="badge ${statusBadge(e.status)}">${e.status || '–'}</span></td>
+    </tr>
+  `).join('');
+}
+
+async function loadPayments() {
+  const data = await apiFetch('/api/payments');
+  const txs = Array.isArray(data) ? data : (data?.transactions || data?.payments || []);
+  const vol = txs.reduce((s, t) => s + parseFloat(t.amount || t.moneroAmount || 0), 0);
+  document.getElementById('kpi-xmr').textContent = vol.toFixed(4);
+  document.getElementById('kpi-xmr-change').textContent = `${txs.length} transazioni`;
+}
+
+async function loadWallet() {
+  const data = await apiFetch('/api/payments/wallet-balance');
+  const walletDiv = document.getElementById('walletInfo');
+
+  if (!data) {
+    walletDiv.innerHTML = `
+      <div class="wallet-row">
+        <span>Saldo Disponibile</span>
+        <span style="color:var(--muted)">N/D</span>
+      </div>
+      <div class="wallet-row">
+        <span>In Attesa</span>
+        <span style="color:var(--muted)">N/D</span>
+      </div>
+      <div style="margin-top:1rem;padding:0.75rem;background:rgba(245,158,11,0.1);border-radius:8px;font-size:0.8rem;color:var(--yellow)">
+        ⚠️ Wallet RPC non raggiungibile
+      </div>`;
+    return;
+  }
+
+  const balance = data.balance || data;
+  walletDiv.innerHTML = `
+    <div class="wallet-row">
+      <span>Saldo Disponibile</span>
+      <strong class="up">${((balance.available_balance||0)/1e12).toFixed(6)} XMR</strong>
+    </div>
+    <div class="wallet-row">
+      <span>In Attesa</span>
+      <span class="neutral">${((balance.pending_incoming_balance||0)/1e12).toFixed(6)} XMR</span>
+    </div>
+    <div class="wallet-row">
+      <span>Saldo Totale</span>
+      <strong>${((balance.total_balance||0)/1e12).toFixed(6)} XMR</strong>
+    </div>
+    <div class="wallet-row">
+      <span>Blocchi</span>
+      <span class="wallet-addr">${balance.blocks_to_unlock || 0} da sbloccare</span>
+    </div>`;
+}
+
+function loadServicesStatus() {
+  const services = [
+    { name: 'API Server', icon: '🖥️', endpoint: '/api/health', key: 'api' },
+    { name: 'Monero RPC', icon: '💰', endpoint: '/api/payments/wallet-balance', key: 'monero' },
+    { name: 'Tari Wallet', icon: '🌿', endpoint: '/api/tari/balance', key: 'tari' },
+    { name: 'Marketplace', icon: '🛒', endpoint: '/api/offers', key: 'market' },
+    { name: 'Token Engine', icon: '🪙', endpoint: '/api/tokens', key: 'tokens' },
+    { name: 'Scanner OSINT', icon: '🔍', endpoint: '/api/scanner/status', key: 'scanner' },
+  ];
+
+  const container = document.getElementById('servicesStatus');
+  container.innerHTML = services.map(s => `
+    <div class="service-row">
+      <div class="service-name">
+        <span>${s.icon}</span>
+        <span>${s.name}</span>
+      </div>
+      <span class="service-status" id="svc-${s.key}">
+        <span class="spinner"></span>
+      </span>
+    </div>
+  `).join('');
+
+  services.forEach(async s => {
+    const el = document.getElementById('svc-' + s.key);
+    try {
+      const r = await fetch(API_BASE + s.endpoint, {
+        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (r.ok) {
+        el.innerHTML = '<span class="badge badge-green">● Online</span>';
+      } else {
+        el.innerHTML = '<span class="badge badge-yellow">● Degradato</span>';
+      }
+    } catch {
+      el.innerHTML = '<span class="badge badge-red">● Offline</span>';
+    }
+  });
+}
+
+function loadActivityFeed() {
+  const activities = [
+    { icon: '📦', bg: 'rgba(124,58,237,0.15)', title: 'Nuovo ordine #A3F2 creato', time: '2 min fa' },
+    { icon: '💰', bg: 'rgba(16,185,129,0.15)', title: 'Pagamento XMR confermato (0.034 XMR)', time: '8 min fa' },
+    { icon: '🔒', bg: 'rgba(6,182,212,0.15)', title: 'Escrow #B91C sbloccato', time: '15 min fa' },
+    { icon: '🪙', bg: 'rgba(245,158,11,0.15)', title: 'Token ZBST acquistato (50 unità)', time: '23 min fa' },
+    { icon: '🔍', bg: 'rgba(239,68,
