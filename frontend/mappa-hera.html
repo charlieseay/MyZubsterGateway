@@ -1,0 +1,915 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mappa Interattiva Hera</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2a2a4a;
+      box-shadow: 0 2px 20px rgba(0, 100, 255, 0.15);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #4fc3f7, #7c4dff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-badge {
+      background: rgba(79, 195, 247, 0.15);
+      border: 1px solid rgba(79, 195, 247, 0.3);
+      color: #4fc3f7;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .main-container {
+      display: flex;
+      height: calc(100vh - 60px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 320px;
+      background: #0f0f1a;
+      border-right: 1px solid #1e1e3a;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      background: #13131f;
+      border-bottom: 1px solid #1e1e3a;
+    }
+
+    .sidebar-header h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #a0a0c0;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      color: #e0e0e0;
+      padding: 8px 12px 8px 36px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #4fc3f7;
+    }
+
+    .search-box .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #606080;
+      font-size: 0.85rem;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: #13131f;
+      border-bottom: 1px solid #1e1e3a;
+    }
+
+    .filter-tab {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid #2a2a4a;
+      background: transparent;
+      color: #808090;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .filter-tab.active {
+      background: rgba(79, 195, 247, 0.15);
+      border-color: #4fc3f7;
+      color: #4fc3f7;
+    }
+
+    .filter-tab:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.05);
+      color: #c0c0d0;
+    }
+
+    .node-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .node-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .node-list::-webkit-scrollbar-track {
+      background: #0f0f1a;
+    }
+
+    .node-list::-webkit-scrollbar-thumb {
+      background: #2a2a4a;
+      border-radius: 2px;
+    }
+
+    .node-card {
+      background: #13131f;
+      border: 1px solid #1e1e3a;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .node-card:hover {
+      border-color: #4fc3f7;
+      background: #16162a;
+      transform: translateX(2px);
+    }
+
+    .node-card.selected {
+      border-color: #7c4dff;
+      background: rgba(124, 77, 255, 0.08);
+    }
+
+    .node-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .node-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e0e0f0;
+    }
+
+    .node-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .node-status.online {
+      background: #4caf50;
+      box-shadow: 0 0 6px rgba(76, 175, 80, 0.6);
+    }
+
+    .node-status.offline {
+      background: #f44336;
+    }
+
+    .node-status.unknown {
+      background: #ff9800;
+    }
+
+    .node-type-badge {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-marketplace {
+      background: rgba(79, 195, 247, 0.15);
+      color: #4fc3f7;
+      border: 1px solid rgba(79, 195, 247, 0.3);
+    }
+
+    .badge-node {
+      background: rgba(124, 77, 255, 0.15);
+      color: #b39ddb;
+      border: 1px solid rgba(124, 77, 255, 0.3);
+    }
+
+    .badge-service {
+      background: rgba(255, 152, 0, 0.15);
+      color: #ffb74d;
+      border: 1px solid rgba(255, 152, 0, 0.3);
+    }
+
+    .badge-relay {
+      background: rgba(76, 175, 80, 0.15);
+      color: #81c784;
+      border: 1px solid rgba(76, 175, 80, 0.3);
+    }
+
+    .node-meta {
+      font-size: 0.75rem;
+      color: #606080;
+      display: flex;
+      gap: 12px;
+    }
+
+    .node-meta span {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* Map area */
+    .map-area {
+      flex: 1;
+      position: relative;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0a0a1a;
+    }
+
+    /* Leaflet dark theme overrides */
+    .leaflet-container {
+      background: #0a0a1a;
+    }
+
+    .leaflet-tile {
+      filter: brightness(0.6) saturate(0.4) hue-rotate(200deg);
+    }
+
+    .leaflet-control-zoom a {
+      background: #13131f;
+      color: #c0c0d0;
+      border-color: #2a2a4a;
+    }
+
+    .leaflet-control-zoom a:hover {
+      background: #1a1a2e;
+      color: #4fc3f7;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      gap: 8px;
+    }
+
+    .stat-chip {
+      background: rgba(10, 10, 26, 0.9);
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      color: #a0a0c0;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-chip .stat-value {
+      font-weight: 700;
+      color: #4fc3f7;
+    }
+
+    .stat-chip .stat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4caf50;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    /* Popup custom */
+    .leaflet-popup-content-wrapper {
+      background: #13131f;
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .leaflet-popup-tip {
+      background: #13131f;
+    }
+
+    .leaflet-popup-content {
+      margin: 0;
+      color: #e0e0e0;
+    }
+
+    .popup-content {
+      padding: 14px;
+      min-width: 220px;
+    }
+
+    .popup-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #e0e0f0;
+      margin-bottom: 4px;
+    }
+
+    .popup-subtitle {
+      font-size: 0.75rem;
+      color: #606080;
+      margin-bottom: 10px;
+    }
+
+    .popup-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 0.78rem;
+      border-bottom: 1px solid #1e1e3a;
+    }
+
+    .popup-row:last-child {
+      border-bottom: none;
+    }
+
+    .popup-label {
+      color: #808090;
+    }
+
+    .popup-value {
+      color: #c0c0d0;
+      font-weight: 500;
+    }
+
+    .popup-value.online {
+      color: #4caf50;
+    }
+
+    .popup-value.offline {
+      color: #f44336;
+    }
+
+    /* Detail panel */
+    .detail-panel {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(13, 13, 26, 0.95);
+      border-top: 1px solid #2a2a4a;
+      padding: 16px 24px;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+
+    .detail-panel.visible {
+      transform: translateY(0);
+    }
+
+    .detail-panel-inner {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .detail-info h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e0e0f0;
+      margin-bottom: 4px;
+    }
+
+    .detail-info p {
+      font-size: 0.8rem;
+      color: #606080;
+    }
+
+    .detail-stats {
+      display: flex;
+      gap: 20px;
+    }
+
+    .detail-stat {
+      text-align: center;
+    }
+
+    .detail-stat .value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #4fc3f7;
+    }
+
+    .detail-stat .label {
+      font-size: 0.7rem;
+      color: #606080;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .detail-close {
+      background: transparent;
+      border: 1px solid #2a2a4a;
+      color: #808090;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .detail-close:hover {
+      border-color: #f44336;
+      color: #f44336;
+    }
+
+    /* Legend */
+    .map-legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 1000;
+      background: rgba(10, 10, 26, 0.9);
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .legend-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #606080;
+      margin-bottom: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: #a0a0c0;
+      margin-bottom: 4px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 260px;
+      }
+
+      .stats-bar {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🌐 Mappa Interattiva Hera</h1>
+    <span class="header-badge">LIVE</span>
+  </header>
+
+  <div class="main-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Nodi & Servizi</h2>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Cerca nodo..." />
+        </div>
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">Tutti</button>
+        <button class="filter-tab" data-filter="marketplace">Market</button>
+        <button class="filter-tab" data-filter="node">Nodi</button>
+        <button class="filter-tab" data-filter="relay">Relay</button>
+        <button class="filter-tab" data-filter="service">Servizi</button>
+      </div>
+
+      <div class="node-list" id="nodeList">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+    <!-- Map -->
+    <div class="map-area">
+      <div id="map"></div>
+
+      <!-- Stats bar -->
+      <div class="stats-bar">
+        <div class="stat-chip">
+          <span class="stat-dot"></span>
+          <span>Nodi Online: <span class="stat-value" id="onlineCount">0</span></span>
+        </div>
+        <div class="stat-chip">
+          <span>Totale: <span class="stat-value" id="totalCount">0</span></span>
+        </div>
+        <div class="stat-chip">
+          <span>Uptime medio: <span class="stat-value" id="avgUptime">-</span></span>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <div class="legend-title">Legenda</div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4fc3f7;"></div>
+          <span>Marketplace</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#b39ddb;"></div>
+          <span>Nodo</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#81c784;"></div>
+          <span>Relay</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#ffb74d;"></div>
+          <span>Servizio</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4caf50; box-shadow: 0 0 4px rgba(76,175,80,0.8);"></div>
+          <span>Online</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#f44336;"></div>
+          <span>Offline</span>
+        </div>
+      </div>
+
+      <!-- Detail panel -->
+      <div class="detail-panel" id="detailPanel">
+        <div class="detail-panel-inner">
+          <div class="detail-info">
+            <h3 id="detailName">-</h3>
+            <p id="detailDesc">-</p>
+          </div>
+          <div class="detail-stats">
+            <div class="detail-stat">
+              <div class="value" id="detailUptime">-</div>
+              <div class="label">Uptime</div>
+            </div>
+            <div class="detail-stat">
+              <div class="value" id="detailLatency">-</div>
+              <div class="label">Latenza</div>
+            </div>
+            <div class="detail-stat">
+              <div class="value" id="detailVersion">-</div>
+              <div class="label">Versione</div>
+            </div>
+          </div>
+          <button class="detail-close" id="detailClose">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ============================================================
+    // DATI NODI HERA (mock - in produzione da API)
+    // ============================================================
+    const heraNodes = [
+      {
+        id: 1,
+        name: 'Hera Market Alpha',
+        type: 'marketplace',
+        status: 'online',
+        lat: 48.8566,
+        lng: 2.3522,
+        country: 'Francia',
+        city: 'Parigi',
+        uptime: '99.2%',
+        latency: '45ms',
+        version: '2.1.0',
+        description: 'Nodo marketplace principale Europa Ovest',
+        services: ['marketplace', 'escrow', 'payments']
+      },
+      {
+        id: 2,
+        name: 'Hera Relay EU-1',
+        type: 'relay',
+        status: 'online',
+        lat: 52.5200,
+        lng: 13.4050,
+        country: 'Germania',
+        city: 'Berlino',
+        uptime: '98.7%',
+        latency: '32ms',
+        version: '2.0.8',
+        description: 'Relay principale Europa Centrale',
+        services: ['relay', 'tor-bridge']
+      },
+      {
+        id: 3,
+        name: 'Hera Node IT-1',
+        type: 'node',
+        status: 'online',
+        lat: 41.9028,
+        lng: 12.4964,
+        country: 'Italia',
+        city: 'Roma',
+        uptime: '97.5%',
+        latency: '28ms',
+        version: '2.1.0',
+        description: 'Nodo Italia - servizi locali',
+        services: ['node', 'monero-rpc', 'tari']
+      },
+      {
+        id: 4,
+        name: 'Hera Service NL-1',
+        type: 'service',
+        status: 'online',
+        lat: 52.3676,
+        lng: 4.9041,
+        country: 'Paesi Bassi',
+        city: 'Amsterdam',
+        uptime: '99.8%',
+        latency: '18ms',
+        version: '2.1.1',
+        description: 'Servizio API e backend principale',
+        services: ['api', 'database', 'cdn']
+      },
+      {
+        id: 5,
+        name: 'Hera Node ES-1',
+        type: 'node',
+        status: 'offline',
+        lat: 40.4168,
+        lng: -3.7038,
+        country: 'Spagna',
+        city: 'Madrid',
+        uptime: '89.1%',
+        latency: '-',
+        version: '2.0.5',
+        description: 'Nodo Spagna - manutenzione',
+        services: ['node']
+      },
+      {
+        id: 6,
+        name: 'Hera Market Beta',
+        type: 'marketplace',
+        status: 'online',
+        lat: 51.5074,
+        lng: -0.1278,
+        country: 'Regno Unito',
+        city: 'Londra',
+        uptime: '98.3%',
+        latency: '55ms',
+        version: '2.1.0',
+        description: 'Marketplace secondario Europa Nord',
+        services: ['marketplace', 'escrow']
+      },
+      {
+        id: 7,
+        name: 'Hera Relay AS-1',
+        type: 'relay',
+        status: 'online',
+        lat: 35.6762,
+        lng: 139.6503,
+        country: 'Giappone',
+        city: 'Tokyo',
+        uptime: '99.5%',
+        latency: '120ms',
+        version: '2.1.0',
+        description: 'Relay Asia Pacifico',
+        services: ['relay', 'tor-bridge']
+      },
+      {
+        id: 8,
+        name: 'Hera Node US-1',
+        type: 'node',
+        status: 'online',
+        lat: 40.7128,
+        lng: -74.0060,
+        country: 'USA',
+        city: 'New York',
+        uptime: '96.8%',
+        latency: '85ms',
+        version: '2.0.9',
+        description: 'Nodo Americas principale',
+        services: ['node', 'monero-rpc']
+      },
+      {
+        id: 9,
+        name: 'Hera Service CH-1',
+        type: 'service',
+        status: 'online',
+        lat: 47.3769,
+        lng: 8.5417,
+        country: 'Svizzera',
+        city: 'Zurigo',
+        uptime: '99.9%',
+        latency: '22ms',
+        version: '2.1.1',
+        description: 'Servizio infrastruttura core',
+        services: ['api', 'auth', 'monitoring']
+      },
+      {
+        id: 10,
+        name: 'Hera Node SE-1',
+        type: 'node',
+        status: 'unknown',
+        lat: 59.3293,
+        lng: 18.0686,
+        country: 'Svezia',
+        city: 'Stoccolma',
+        uptime: '?',
+        latency: '?',
+        version: '2.0.7',
+        description: 'Nodo Scandinavia - stato sconosciuto',
+        services: ['node']
+      }
+    ];
+
+    // ============================================================
+    // INIZIALIZZAZIONE MAPPA
+    // ============================================================
+    const map = L.map('map', {
+      center: [48.0, 10.0],
+      zoom: 4,
+      zoomControl: true,
+      attributionControl: false
+    });
+
+    // Tile layer OpenStreetMap con filtro dark via CSS
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // ============================================================
+    // COLORI E ICONE
+    // ============================================================
+    const typeColors = {
+      marketplace: '#4fc3f7',
+      node: '#b39ddb',
+      relay: '#81c784',
+      service: '#ffb74d'
+    };
+
+    function createMarkerIcon(node) {
+      const color = typeColors[node.type] || '#a0a0c0';
+      const statusColor = node.status === 'online' ? '#4caf50' : node.status === 'offline' ? '#f44336' : '#ff9800';
+      const glowStyle = node.status === 'online' ? `box-shadow: 0 0 8px ${statusColor};` : '';
+
+      const html = `
+        <div style="
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: ${color};
+          border: 2px solid ${statusColor};
+          ${glowStyle}
+          position: relative;
+        ">
+          <div style="
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: ${statusColor};
+            border: 1px solid #0a0a1a;
+          "></div>
+        </div>
+      `;
+
+      return L.divIcon({
+        html,
+        className: '',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -12]
+      });
+    }
+
+    // ============================================================
+    // POPUP HTML
+    // ============================================================
+    function createPopupContent(node) {
+      const statusClass = node.status;
+      const statusLabel = node.status === 'online' ? '🟢 Online' : node.status === 'offline' ? '🔴 Offline' : '🟡 Sconosciuto';
+      const servicesStr = node.services.join(', ');
+
+      return `
+        <div class="popup-content">
+          <div class="popup-title">${node.name}</div>
+          <div class="popup-subtitle">${node.city}, ${node.country}</div>
+          <div class="popup-row">
+            <span class="popup-label">Stato</span>
+            <span class="popup-value ${statusClass}">${statusLabel}</span>
+          </div>
+          <div class="popup-row">
+            <span class="popup-label">Tipo</span>
+            <span class="popup-value">${node.type}</span>
+          </div>
+          <div class="popup-row">
+            <span class="popup-label">Uptime</span>
+            <span class="popup-value">${node.uptime}</span>
+          </div>
+          <div class="popup-row">
+            <span class="popup-label">Latenza</span>
+            <span class="popup-value">${node.latency}</span>
+          </div>
+          <div class="popup-row">
+            <span class="popup-label">Versione</span>
+            <span class="popup-value">${node.version}</span>
+          </div>
+          <div class="popup-row">
+            <span class="popup-label">Servizi</span>
+            <span class="popup-value" style="font-size:0.7rem; text-align:right; max-width:120px;">${servicesStr}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============================================================
+    // AGGIUNTA MARKER ALLA MAPPA
+    // ============================================================
+    const markers = {};
+
+    heraNodes.forEach(node => {
+      const marker = L.marker([node.lat, node.lng], {
+        icon: createMarkerIcon(node)
+      })
+        .addTo(map)
+        .bindPopup(createPopupContent(node), {
+          maxWidth: 280,
+          className: 'hera-popup'
+        });
+
+      marker.on('
