@@ -1,13 +1,865 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>myzubster-frontend</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MyZubster</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --primary: #6c63ff;
+      --primary-dark: #4a42d4;
+      --secondary: #ff6584;
+      --bg-dark: #0f0f1a;
+      --bg-card: #1a1a2e;
+      --bg-card2: #16213e;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0b0;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --danger: #f44336;
+      --border: rgba(255,255,255,0.08);
+      --shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    html, body {
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* ---- TOP NAV ---- */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(10px);
+    }
+
+    .top-nav .logo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .top-nav .nav-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .icon-btn:active {
+      background: rgba(255,255,255,0.1);
+      color: var(--text-primary);
+    }
+
+    .badge {
+      position: relative;
+    }
+
+    .badge::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 8px;
+      height: 8px;
+      background: var(--secondary);
+      border-radius: 50%;
+      border: 2px solid var(--bg-card);
+    }
+
+    /* ---- MAIN CONTENT ---- */
+    .main {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* ---- HERO / BALANCE CARD ---- */
+    .balance-card {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 60%, #2d2b6e 100%);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .balance-card::before {
+      content: '';
+      position: absolute;
+      top: -40px;
+      right: -40px;
+      width: 150px;
+      height: 150px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 50%;
+    }
+
+    .balance-card::after {
+      content: '';
+      position: absolute;
+      bottom: -60px;
+      left: -20px;
+      width: 180px;
+      height: 180px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 50%;
+    }
+
+    .balance-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.8;
+      margin-bottom: 6px;
+    }
+
+    .balance-amount {
+      font-size: 2.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .balance-sub {
+      font-size: 0.85rem;
+      opacity: 0.7;
+    }
+
+    .balance-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .balance-btn {
+      flex: 1;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: white;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s;
+      backdrop-filter: blur(4px);
+    }
+
+    .balance-btn:active {
+      background: rgba(255,255,255,0.25);
+    }
+
+    /* ---- SECTION HEADERS ---- */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .section-link {
+      font-size: 0.8rem;
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    /* ---- QUICK ACTIONS ---- */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .qa-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .qa-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      transition: transform 0.15s;
+    }
+
+    .qa-item:active .qa-icon {
+      transform: scale(0.92);
+    }
+
+    .qa-icon.purple { background: rgba(108,99,255,0.2); }
+    .qa-icon.pink   { background: rgba(255,101,132,0.2); }
+    .qa-icon.green  { background: rgba(76,175,80,0.2); }
+    .qa-icon.orange { background: rgba(255,152,0,0.2); }
+
+    .qa-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    /* ---- CARDS ---- */
+    .card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    /* ---- TRANSACTION LIST ---- */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+      border-radius: 8px;
+      padding-left: 4px;
+    }
+
+    .tx-item:last-child {
+      border-bottom: none;
+    }
+
+    .tx-item:active {
+      background: rgba(255,255,255,0.04);
+    }
+
+    .tx-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .tx-icon.in  { background: rgba(76,175,80,0.15); }
+    .tx-icon.out { background: rgba(244,67,54,0.15); }
+    .tx-icon.pending { background: rgba(255,152,0,0.15); }
+
+    .tx-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tx-title {
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-date {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .tx-amount {
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .tx-amount.in  { color: var(--success); }
+    .tx-amount.out { color: var(--danger); }
+    .tx-amount.pending { color: var(--warning); }
+
+    /* ---- MARKETPLACE ITEMS ---- */
+    .marketplace-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      margin: 0 -16px;
+      padding: 0 16px 8px;
+    }
+
+    .marketplace-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .market-card {
+      flex-shrink: 0;
+      width: 160px;
+      background: var(--bg-card2);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .market-card:active {
+      transform: scale(0.97);
+    }
+
+    .market-img {
+      width: 100%;
+      height: 100px;
+      background: linear-gradient(135deg, #2d2b6e, #1a1a4e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+    }
+
+    .market-info {
+      padding: 10px;
+    }
+
+    .market-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .market-price {
+      font-size: 0.78rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .market-seller {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ---- STATUS BADGES ---- */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .status-badge.active  { background: rgba(76,175,80,0.15); color: var(--success); }
+    .status-badge.pending { background: rgba(255,152,0,0.15); color: var(--warning); }
+    .status-badge.closed  { background: rgba(244,67,54,0.15); color: var(--danger); }
+
+    /* ---- STATS ROW ---- */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ---- BOTTOM NAV ---- */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 4px 16px;
+      border-radius: 12px;
+      transition: background 0.15s;
+      min-width: 56px;
+    }
+
+    .nav-item:active {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .nav-item .nav-icon {
+      font-size: 1.3rem;
+      transition: transform 0.15s;
+    }
+
+    .nav-item.active .nav-icon {
+      transform: scale(1.1);
+    }
+
+    .nav-item .nav-label {
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .nav-item.active .nav-label {
+      color: var(--primary);
+    }
+
+    .nav-item.active .nav-icon {
+      filter: drop-shadow(0 0 6px var(--primary));
+    }
+
+    /* ---- TABS ---- */
+    .tabs {
+      display: flex;
+      gap: 0;
+      background: var(--bg-card2);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* ---- SEARCH BAR ---- */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    .search-bar input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    /* ---- PROFILE SECTION ---- */
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 0;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      flex-shrink: 0;
+    }
+
+    .profile-info h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .profile-info p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ---- PAGES ---- */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* ---- FLOATING ACTION ---- */
+    .fab {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+      z-index: 99;
+    }
+
+    .fab:active {
+      transform: scale(0.92);
+    }
+
+    /* ---- TOAST ---- */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (min-width: 480px) {
+      .quick-actions {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 360px) {
+      .balance-amount {
+        font-size: 2rem;
+      }
+      .quick-actions {
+        gap: 8px;
+      }
+      .qa-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <nav class="top-nav">
+    <div class="logo">MyZubster</div>
+    <div class="nav-actions">
+      <button class="icon-btn badge" onclick="showToast('🔔 Nessuna notifica')" aria-label="Notifiche">🔔</button>
+      <button class="icon-btn" onclick="showPage('profile')" aria-label="Profilo">👤</button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ===== HOME PAGE ===== -->
+    <div id="page-home" class="page active">
+
+      <!-- Balance Card -->
+      <div class="balance-card">
+        <div class="balance-label">Saldo Totale</div>
+        <div class="balance-amount">0.0842 XMR</div>
+        <div class="balance-sub">≈ €12.63 EUR</div>
+        <div class="balance-actions">
+          <button class="balance-btn" onclick="showToast('💸 Invia XMR')">
+            ↑ Invia
+          </button>
+          <button class="balance-btn" onclick="showToast('📥 Ricevi XMR')">
+            ↓ Ricevi
+          </button>
+          <button class="balance-btn" onclick="showToast('🔄 Scambia')">
+            ⇄ Scambia
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--success);">12</div>
+          <div class="stat-label">Ordini</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--primary);">4.8⭐</div>
+          <div class="stat-label">Rating</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--warning);">3</div>
+          <div class="stat-label">Attivi</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="section-header">
+        <span class="section-title">Azioni Rapide</span>
+      </div>
+      <div class="quick-actions">
+        <div class="qa-item" onclick="showPage('marketplace')">
+          <div class="qa-icon purple">🛒</div>
+          <span class="qa-label">Market</span>
+        </div>
+        <div class="qa-item" onclick="showPage('orders')">
+          <div class="qa-icon pink">📦</div>
+          <span class="qa-label">Ordini</span>
+        </div>
+        <div class="qa-item" onclick="showToast('💎 Token in arrivo')">
+          <div class="qa-icon green">💎</div>
+          <span class="qa-label">Token</span>
+        </div>
+        <div class="qa-item" onclick="showToast('🔐 Escrow sicuro')">
+          <div class="qa-icon orange">🔐</div>
+          <span class="qa-label">Escrow</span>
+        </div>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="section-header">
+        <span class="section-title">Transazioni Recenti</span>
+        <a class="section-link" onclick="showPage('transactions')">Vedi tutte</a>
+      </div>
+      <div class="card">
+        <div class="tx-list">
+          <div class="tx-item" onclick="showToast('📋 Dettagli ordine #1042')">
+            <div class="tx-icon in">📥</div>
+            <div class="tx-info">
+              <div class="tx-title">Pagamento ricevuto</div>
+              <div class="tx-date">Oggi, 14:32 · #ORD-1042</div>
+            </div>
+            <div class="tx-amount in">+0.012 XMR</div>
+          </div>
+          <div class="tx-item" onclick="showToast('📋 Dettagli ordine #1038')">
+            <div class="tx-icon out">📤</div>
+            <div class="tx-info">
+              <div class="tx-title">Acquisto servizio</div>
+              <div class="tx-date">Ieri, 09:15 · #ORD-1038</div>
+            </div>
+            <div class="tx-amount out">-0.008 XMR</div>
+          </div>
+          <div class="tx-item" onclick="showToast('⏳ In attesa di conferma')">
+            <div class="tx-icon pending">⏳</div>
+            <div class="tx-info">
+              <div class="tx-title">Escrow in attesa</div>
+              <div class="tx-date">2 giorni fa · #ESC-0091</div>
+            </div>
+            <div class="tx-amount pending">0.005 XMR</div>
+          </div>
+          <div class="tx-item" onclick="showToast('📋 Dettagli ordine #1031')">
+            <div class="tx-icon in">📥</div>
+            <div class="tx-info">
+              <div class="tx-title">Token venduti</div>
+              <div class="tx-date">3 giorni fa · #TKN-0031</div>
+            </div>
+            <div class="tx-amount in">+0.021 XMR</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-home -->
+
+    <!-- ===== MARKETPLACE PAGE ===== -->
+    <div id="page-marketplace" class="page">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" placeholder="Cerca servizi, prodotti...">
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setTab(this)">Tutti</button>
+        <button class="tab-btn" onclick="setTab(this)">Servizi</button>
+        <button class="tab-btn" onclick="setTab(this)">Prodotti</button>
+        <button class="tab-btn" onclick="setTab(this)">NFT</button>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title">In Evidenza</span>
+        <a class="section-link">Vedi tutti</a>
+      </div>
+      <div class="marketplace-scroll">
+        <div class="market-card" onclick="showToast('🛒 Aggiunto al carrello')">
+          <div class="market-img">🎨</div>
+          <div class="market-info">
+            <div class="market-title">Design Logo Pro</div>
+            <div class="market-price">0.015 XMR</div>
+            <div class="market-seller">da artista_x</div>
+          </div>
+        </div>
+        <div class="market-card" onclick="showToast('🛒 Aggiunto al carrello')">
+          <div class="market-img">💻</div>
+          <div class="market-info">
+            <div class="market-title">Dev Backend API</div>
+            <div class="market-price">0.045 XMR</div>
+            <div class="market-seller">da dev_anon</div>
+          </div>
+        </div>
+        <div class="market-card" onclick="showToast('🛒 Aggiunto al carrello')">
+          <div class="market-img">📝</div>
+          <div class="market-info">
+            <div class="market-title">Copywriting SEO</div>
+            <div class="market-price">0.008 XMR</div>
+            <div class="market-seller">da writer99</div>
+          </div>
+        </div>
+        <div class="market-card" onclick="showToast('🛒 Aggiunto al carrello')">
+          <div class="market-img">🎵</div>
+          <div class="market-info">
+            <div class="market-title">Beat Produzione</div>
+            <div class="market-price">0.022 XMR</div>
+            <div class="market-seller">da beatmaker</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:8px">
+        <span class="section-title">Ultimi Arrivi</span>
+      </div>
+
+      <div class="card" onclick="showToast('📋 Dettagli offerta')">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-size:2rem;">🔒</div>
+          <div style="flex:1">
+            <div style="font-weight:600; font-size:0.9rem;">Consulenza Privacy & Sicurezza</div>
+            <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:3px;">Analisi completa della tua infrastruttura</div>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+              <span style="color:var(--primary); font-weight:600; font-size:0.85rem;">0.03 XMR</span>
+              <span class="status-badge active">● Disponibile</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" onclick="showToast('📋 Dettagli offerta')">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-size:2rem;">🌐</div>
