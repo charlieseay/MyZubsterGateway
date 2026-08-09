@@ -1,0 +1,744 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mappa Interattiva Hera</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #533483;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: #e94560;
+      letter-spacing: 2px;
+    }
+
+    .auth-status {
+      font-size: 0.85rem;
+      color: #7a7a9a;
+    }
+
+    .auth-status.authenticated {
+      color: #4ecca3;
+    }
+
+    .map-container {
+      display: flex;
+      height: calc(100vh - 70px);
+    }
+
+    .sidebar {
+      width: 320px;
+      background: #111120;
+      border-right: 1px solid #222240;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 1rem;
+      background: #16213e;
+      border-bottom: 1px solid #222240;
+    }
+
+    .sidebar-header h2 {
+      font-size: 0.9rem;
+      color: #4ecca3;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .search-box {
+      padding: 1rem;
+      border-bottom: 1px solid #222240;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.5rem 1rem;
+      background: #0a0a1a;
+      border: 1px solid #333360;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #4ecca3;
+    }
+
+    .node-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+
+    .node-item {
+      padding: 0.75rem;
+      margin-bottom: 0.25rem;
+      background: #0d0d20;
+      border: 1px solid #1a1a35;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .node-item:hover {
+      background: #1a1a35;
+      border-color: #4ecca3;
+    }
+
+    .node-item.selected {
+      background: #1a2a3a;
+      border-color: #e94560;
+    }
+
+    .node-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .node-dot.active { background: #4ecca3; }
+    .node-dot.inactive { background: #e94560; }
+    .node-dot.unknown { background: #f5a623; }
+
+    .node-name {
+      font-size: 0.8rem;
+      color: #c0c0d0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .map-canvas {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #0d0d20 0%, #050510 100%);
+    }
+
+    #map-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-controls {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .map-btn {
+      width: 36px;
+      height: 36px;
+      background: #1a1a35;
+      border: 1px solid #333360;
+      border-radius: 4px;
+      color: #e0e0e0;
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .map-btn:hover {
+      background: #2a2a55;
+      border-color: #4ecca3;
+      color: #4ecca3;
+    }
+
+    .node-detail-panel {
+      position: absolute;
+      bottom: 1rem;
+      left: 1rem;
+      right: 1rem;
+      background: rgba(10, 10, 30, 0.95);
+      border: 1px solid #333360;
+      border-radius: 8px;
+      padding: 1rem;
+      display: none;
+      max-width: 500px;
+    }
+
+    .node-detail-panel.visible {
+      display: block;
+    }
+
+    .node-detail-panel h3 {
+      color: #4ecca3;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .detail-item label {
+      color: #7a7a9a;
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+
+    .detail-item span {
+      color: #e0e0e0;
+    }
+
+    .legend {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: rgba(10, 10, 30, 0.9);
+      border: 1px solid #222240;
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    .legend h4 {
+      color: #7a7a9a;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+      color: #c0c0d0;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 5, 16, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .loading-spinner {
+      text-align: center;
+      color: #4ecca3;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #1a1a35;
+      border-top-color: #4ecca3;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: none;
+      border: none;
+      color: #7a7a9a;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .close-btn:hover {
+      color: #e94560;
+    }
+
+    .filter-bar {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #222240;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 0.25rem 0.75rem;
+      background: #0a0a1a;
+      border: 1px solid #333360;
+      border-radius: 12px;
+      color: #7a7a9a;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: #1a2a3a;
+      border-color: #4ecca3;
+      color: #4ecca3;
+    }
+
+    .stats-bar {
+      padding: 0.5rem 1rem;
+      background: #0d0d1a;
+      border-top: 1px solid #222240;
+      display: flex;
+      gap: 1rem;
+      font-size: 0.75rem;
+      color: #7a7a9a;
+    }
+
+    .stat-item span {
+      color: #4ecca3;
+      font-weight: bold;
+    }
+
+    .tooltip {
+      position: absolute;
+      background: rgba(10, 10, 30, 0.95);
+      border: 1px solid #333360;
+      border-radius: 4px;
+      padding: 0.5rem;
+      font-size: 0.75rem;
+      pointer-events: none;
+      z-index: 200;
+      display: none;
+      max-width: 200px;
+    }
+
+    .tooltip.visible {
+      display: block;
+    }
+
+    .error-message {
+      background: rgba(233, 69, 96, 0.1);
+      border: 1px solid #e94560;
+      border-radius: 4px;
+      padding: 0.75rem;
+      margin: 0.5rem;
+      font-size: 0.8rem;
+      color: #e94560;
+      display: none;
+    }
+
+    .error-message.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⬡ HERA // Mappa Interattiva</h1>
+    <div class="auth-status" id="auth-status">● Non autenticato</div>
+  </header>
+
+  <div class="map-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h2>Nodi della Rete</h2>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="node-search" placeholder="Cerca nodo..." />
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all">Tutti</button>
+        <button class="filter-btn" data-filter="active">Attivi</button>
+        <button class="filter-btn" data-filter="inactive">Inattivi</button>
+        <button class="filter-btn" data-filter="unknown">Sconosciuti</button>
+      </div>
+
+      <div class="error-message" id="sidebar-error"></div>
+
+      <div class="node-list" id="node-list">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-item">Totale: <span id="stat-total">0</span></div>
+        <div class="stat-item">Attivi: <span id="stat-active">0</span></div>
+        <div class="stat-item">Inattivi: <span id="stat-inactive">0</span></div>
+      </div>
+    </div>
+
+    <!-- Map Canvas -->
+    <div class="map-canvas">
+      <div class="loading-overlay" id="loading">
+        <div class="loading-spinner">
+          <div class="spinner"></div>
+          <div>Caricamento mappa...</div>
+        </div>
+      </div>
+
+      <svg id="map-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7"
+                  refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#333360" />
+          </marker>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge>
+              <feMergeNode in="coloredBlur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <g id="edges-layer"></g>
+        <g id="nodes-layer"></g>
+      </svg>
+
+      <!-- Legend -->
+      <div class="legend">
+        <h4>Legenda</h4>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4ecca3"></div>
+          <span>Nodo Attivo</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#e94560"></div>
+          <span>Nodo Inattivo</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#f5a623"></div>
+          <span>Sconosciuto</span>
+        </div>
+      </div>
+
+      <!-- Map Controls -->
+      <div class="map-controls">
+        <button class="map-btn" id="zoom-in" title="Zoom in">+</button>
+        <button class="map-btn" id="zoom-out" title="Zoom out">−</button>
+        <button class="map-btn" id="reset-view" title="Reset vista">⌂</button>
+        <button class="map-btn" id="refresh-map" title="Aggiorna">↻</button>
+      </div>
+
+      <!-- Node Detail Panel -->
+      <div class="node-detail-panel" id="node-detail">
+        <button class="close-btn" id="close-detail">✕</button>
+        <h3 id="detail-title">Dettagli Nodo</h3>
+        <div class="detail-grid" id="detail-grid"></div>
+      </div>
+
+      <!-- Tooltip -->
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+  </div>
+
+  <script>
+    // ─── Auth Token Management ───────────────────────────────────────────────
+    // Token retrieved from localStorage (set during login flow)
+    // Never passed as query parameter (per API Security Checklist)
+    function getAuthToken() {
+      return localStorage.getItem('hera_auth_token') || sessionStorage.getItem('hera_auth_token');
+    }
+
+    function setAuthToken(token) {
+      localStorage.setItem('hera_auth_token', token);
+    }
+
+    function buildAuthHeaders() {
+      const token = getAuthToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      return headers;
+    }
+
+    function updateAuthStatus(authenticated, username) {
+      const el = document.getElementById('auth-status');
+      if (authenticated) {
+        el.textContent = `● ${username || 'Autenticato'}`;
+        el.classList.add('authenticated');
+      } else {
+        el.textContent = '● Non autenticato';
+        el.classList.remove('authenticated');
+      }
+    }
+
+    // ─── API Client ──────────────────────────────────────────────────────────
+    async function apiRequest(endpoint, options = {}) {
+      const defaultOptions = {
+        headers: buildAuthHeaders(),
+        ...options,
+      };
+      // Ensure headers are merged, not replaced
+      if (options.headers) {
+        defaultOptions.headers = { ...buildAuthHeaders(), ...options.headers };
+      }
+
+      try {
+        const response = await fetch(endpoint, defaultOptions);
+
+        if (response.status === 401) {
+          updateAuthStatus(false);
+          showError('sidebar-error', 'Sessione scaduta. Effettua nuovamente il login.');
+          return null;
+        }
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: 'Errore sconosciuto' }));
+          throw new Error(errorData.error || `HTTP ${response.status}`);
+        }
+
+        return await response.json();
+      } catch (error) {
+        console.error(`API Error [${endpoint}]:`, error.message);
+        throw error;
+      }
+    }
+
+    // ─── Map State ───────────────────────────────────────────────────────────
+    let mapState = {
+      nodes: [],
+      edges: [],
+      selectedNode: null,
+      filter: 'all',
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      isDragging: false,
+      dragStart: { x: 0, y: 0 },
+    };
+
+    // ─── Mock Data (fallback when API unavailable) ────────────────────────────
+    function generateMockData() {
+      const statuses = ['active', 'inactive', 'unknown'];
+      const nodes = [];
+      const edges = [];
+
+      const centerX = 500;
+      const centerY = 300;
+      const rings = [
+        { count: 1, radius: 0 },
+        { count: 6, radius: 120 },
+        { count: 12, radius: 240 },
+        { count: 8, radius: 340 },
+      ];
+
+      let nodeId = 0;
+      rings.forEach((ring, ringIdx) => {
+        for (let i = 0; i < ring.count; i++) {
+          const angle = (i / ring.count) * 2 * Math.PI - Math.PI / 2;
+          const x = centerX + ring.radius * Math.cos(angle);
+          const y = centerY + ring.radius * Math.sin(angle);
+          const status = ringIdx === 0 ? 'active' : statuses[Math.floor(Math.random() * statuses.length)];
+
+          nodes.push({
+            id: nodeId,
+            name: ringIdx === 0 ? 'HERA Core' : `Node-${String(nodeId).padStart(3, '0')}`,
+            x, y,
+            status,
+            type: ringIdx === 0 ? 'core' : ringIdx === 1 ? 'relay' : 'endpoint',
+            connections: 0,
+            lastSeen: new Date(Date.now() - Math.random() * 86400000).toISOString(),
+            address: `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`,
+          });
+          nodeId++;
+        }
+      });
+
+      // Generate edges
+      nodes.forEach((node, idx) => {
+        if (idx === 0) return;
+        const parentIdx = Math.floor(Math.random() * Math.min(idx, 7));
+        edges.push({ source: parentIdx, target: idx });
+        nodes[parentIdx].connections++;
+        node.connections++;
+      });
+
+      return { nodes, edges };
+    }
+
+    // ─── Fetch Map Data ───────────────────────────────────────────────────────
+    async function fetchMapData() {
+      showLoading(true);
+      try {
+        // Token is sent in Authorization header, NOT as query param
+        const data = await apiRequest('/api/map/nodes');
+        if (data) {
+          mapState.nodes = data.nodes || [];
+          mapState.edges = data.edges || [];
+          updateAuthStatus(true, data.user);
+        } else {
+          // Fallback to mock data
+          const mock = generateMockData();
+          mapState.nodes = mock.nodes;
+          mapState.edges = mock.edges;
+        }
+      } catch (error) {
+        console.warn('Using mock data:', error.message);
+        const mock = generateMockData();
+        mapState.nodes = mock.nodes;
+        mapState.edges = mock.edges;
+      } finally {
+        showLoading(false);
+        renderMap();
+        renderNodeList();
+        updateStats();
+      }
+    }
+
+    // ─── Render Map ───────────────────────────────────────────────────────────
+    function renderMap() {
+      const svg = document.getElementById('map-svg');
+      const edgesLayer = document.getElementById('edges-layer');
+      const nodesLayer = document.getElementById('nodes-layer');
+
+      edgesLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+
+      const transform = `translate(${mapState.panX}, ${mapState.panY}) scale(${mapState.zoom})`;
+
+      // Render edges
+      mapState.edges.forEach(edge => {
+        const source = mapState.nodes[edge.source];
+        const target = mapState.nodes[edge.target];
+        if (!source || !target) return;
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', source.x);
+        line.setAttribute('y1', source.y);
+        line.setAttribute('x2', target.x);
+        line.setAttribute('y2', target.y);
+        line.setAttribute('stroke', '#1a1a35');
+        line.setAttribute('stroke-width', '1.5');
+        line.setAttribute('transform', transform);
+        edgesLayer.appendChild(line);
+      });
+
+      // Render nodes
+      const filteredNodes = getFilteredNodes();
+      mapState.nodes.forEach((node, idx) => {
+        const isFiltered = filteredNodes.includes(node);
+        const color = getNodeColor(node.status);
+        const radius = node.type === 'core' ? 18 : node.type === 'relay' ? 12 : 8;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('transform', transform);
+        g.style.cursor = 'pointer';
+        g.style.opacity = isFiltered ? '1' : '0.2';
+
+        // Outer glow ring for active nodes
+        if (node.status === 'active') {
+          const glow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          glow.setAttribute('cx', node.x);
+          glow.setAttribute('cy', node.y);
+          glow.setAttribute('r', radius + 4);
+          glow.setAttribute('fill', 'none');
+          glow.setAttribute('stroke', color);
+          glow.setAttribute('stroke-width', '1');
+          glow.setAttribute('opacity', '0.3');
+          g.appendChild(glow);
+        }
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', node.x);
+        circle.setAttribute('cy', node.y);
+        circle.setAttribute('r', radius);
+        circle.setAttribute('fill', node === mapState.selectedNode ? '#e94560' : color);
+        circle.setAttribute('stroke', '#0a0a1a');
+        circle.setAttribute('stroke-width', '2');
+        if (node.status === 'active') {
+          circle.setAttribute('filter', 'url(#glow)');
+        }
+        g.appendChild(circle);
+
+        // Label for larger nodes
+        if (node.type === 'core' || node.type === 'relay') {
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', node.x);
+          text.setAttribute('y', node.y + radius + 14);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', '#7a7a9a');
+          text.setAttribute('font-size', '10');
+          text.setAttribute('font-family', 'monospace');
+          text.textContent = node.name.length > 12 ? node.name.substring(0, 12) + '…' : node.name;
+          g.appendChild(text);
+        }
+
+        // Event listeners
+        g.addEventListener('click', () => selectNode(node));
+        g.addEventListener('mouseenter', (e) => showTooltip(e, node));
+        g.addEventListener('mouseleave', hideTooltip);
+
+        nodesLayer.appendChild(g);
+      });
+    }
+
+    function getNodeColor(status) {
+      switch (status) {
+        case 'active': return '#4ecca3';
+        case 'inactive': return '#e94560';
+        default: return '#f5a623';
+      }
+    }
+
+    function getFilteredNodes() {
+      if (mapState.filter === 'all') return mapState.nodes;
+      return mapState.nodes.filter(n => n.status === mapState.filter);
+    }
+
+    // ─── Node List ────────────────────────────────────────────────────────────
+    function renderNodeList() {
+      const list = document.getElementById('node-list');
+      const search = document.getElementById('node-search').value.toLowerCase();
+      const filtered = mapState.nodes.filter(n => {
+        const matchesFilter = mapState.filter === 'all' || n.status === mapState.filter;
+        const matchesSearch = !search || n.name.toLowerCase().includes(search);
+        return matchesFilter && matchesSearch;
+      });
+
+      list.innerHTML = '';
+      filtered.forEach(node => {
+        const item = document.createElement('div');
+        item.className = `node-item${node === mapState.selectedNode ? ' selected' : ''}`;
+        item.
