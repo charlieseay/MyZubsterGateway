@@ -1,0 +1,605 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyZubster – Dashboard Unificata</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a2e;
+      --card: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #eaeaea;
+      --muted: #888;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --border: #2a2a4a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+    header .user-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    header .user-info span { color: var(--text); font-weight: 600; }
+    nav {
+      background: var(--accent2);
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--text);
+      padding: 0.75rem 1.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      transition: background 0.2s;
+      border-bottom: 3px solid transparent;
+    }
+    nav button:hover { background: rgba(255,255,255,0.08); }
+    nav button.active {
+      border-bottom: 3px solid var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .card h3 {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+    .card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card .value.accent { color: var(--accent); }
+    .card .value.success { color: var(--success); }
+    .card .sub { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; padding: 0.6rem 0.8rem; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+    td { padding: 0.7rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.active { background: rgba(76,175,80,0.2); color: var(--success); }
+    .badge.pending { background: rgba(255,152,0,0.2); color: var(--warning); }
+    .badge.completed { background: rgba(33,150,243,0.2); color: #2196f3; }
+    .badge.locked { background: rgba(233,69,96,0.2); color: var(--accent); }
+    .btn {
+      display: inline-block;
+      padding: 0.5rem 1.2rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--accent2); color: #fff; }
+    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.78rem; }
+    .form-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 180px; }
+    .form-group label { font-size: 0.8rem; color: var(--muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row .label { color: var(--muted); }
+    .reputation-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 0.3rem; }
+    .reputation-bar .fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 4px; transition: width 0.5s; }
+    .nft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+    .nft-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .nft-card:hover { border-color: var(--accent); }
+    .nft-card .nft-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .nft-card .nft-name { font-size: 0.85rem; font-weight: 600; }
+    .nft-card .nft-level { font-size: 0.75rem; color: var(--accent); margin-top: 0.2rem; }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .alert-info { background: rgba(33,150,243,0.15); border: 1px solid rgba(33,150,243,0.3); color: #90caf9; }
+    .alert-success { background: rgba(76,175,80,0.15); border: 1px solid rgba(76,175,80,0.3); color: #a5d6a7; }
+    .loading { text-align: center; color: var(--muted); padding: 2rem; font-size: 0.9rem; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 0.5rem; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .section-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text); }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab {
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .empty-state { text-align: center; color: var(--muted); padding: 3rem 1rem; }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+    @media (max-width: 600px) {
+      .container { padding: 1rem; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌐 MyZubster</h1>
+  <div class="user-info">
+    <span id="header-username">Caricamento...</span>
+    <span id="header-balance" style="color: var(--accent);">0 XMR</span>
+    <button class="btn btn-sm" style="background: var(--border); color: var(--text);" onclick="logout()">Esci</button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('overview', this)">📊 Overview</button>
+  <button onclick="showSection('tokens', this)">🪙 Token</button>
+  <button onclick="showSection('marketplace', this)">🛒 Marketplace</button>
+  <button onclick="showSection('escrow', this)">🔒 Escrow</button>
+  <button onclick="showSection('reputation', this)">⭐ Reputazione</button>
+  <button onclick="showSection('transactions', this)">💸 Transazioni</button>
+  <button onclick="showSection('scanner', this)">🔍 Scanner</button>
+</nav>
+
+<div class="container">
+
+  <!-- ==================== OVERVIEW ==================== -->
+  <div id="section-overview" class="section active">
+    <div class="section-title">Dashboard Unificata</div>
+    <div class="grid-3" id="overview-stats">
+      <div class="card">
+        <h3>Saldo XMR</h3>
+        <div class="value accent" id="stat-xmr">–</div>
+        <div class="sub">Monero Wallet</div>
+      </div>
+      <div class="card">
+        <h3>Token Holdings</h3>
+        <div class="value" id="stat-tokens">–</div>
+        <div class="sub">Token attivi in portafoglio</div>
+      </div>
+      <div class="card">
+        <h3>Ordini Attivi</h3>
+        <div class="value success" id="stat-orders">–</div>
+        <div class="sub">In corso / in sospeso</div>
+      </div>
+      <div class="card">
+        <h3>Escrow Aperti</h3>
+        <div class="value" id="stat-escrow">–</div>
+        <div class="sub">Fondi in garanzia</div>
+      </div>
+      <div class="card">
+        <h3>Reputazione</h3>
+        <div class="value accent" id="stat-reputation">–</div>
+        <div class="sub">Score reputazione</div>
+      </div>
+      <div class="card">
+        <h3>Transazioni</h3>
+        <div class="value" id="stat-txs">–</div>
+        <div class="sub">Totale completate</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>📋 Attività Recente</h2>
+        <div id="recent-activity">
+          <div class="loading"><span class="spinner"></span>Caricamento...</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>🔔 Notifiche Sistema</h2>
+        <div id="system-notifications">
+          <div class="alert alert-success">✅ Sistema operativo – Tutti i servizi attivi</div>
+          <div class="alert alert-info">ℹ️ Tor proxy: socks5h://127.0.0.1:9050</div>
+          <div id="extra-notifications"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOKEN ==================== -->
+  <div id="section-tokens" class="section">
+    <div class="section-title">🪙 Gestione Token</div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('tokens', 'holdings', this)">I Miei Token</button>
+      <button class="tab" onclick="showTab('tokens', 'market', this)">Mercato Token</button>
+      <button class="tab" onclick="showTab('tokens', 'create', this)">Crea Token</button>
+    </div>
+
+    <div id="tokens-tab-holdings">
+      <div class="panel">
+        <h2>💼 Il Mio Portafoglio Token</h2>
+        <div id="holdings-table-container">
+          <div class="loading"><span class="spinner"></span>Caricamento holdings...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tokens-tab-market" style="display:none">
+      <div class="panel">
+        <h2>📈 Token Disponibili sul Mercato</h2>
+        <div id="market-tokens-container">
+          <div class="loading"><span class="spinner"></span>Caricamento mercato...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tokens-tab-create" style="display:none">
+      <div class="panel">
+        <h2>✨ Crea Nuovo Token</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome Token</label>
+            <input type="text" id="token-name" placeholder="Es. ZubCoin" />
+          </div>
+          <div class="form-group">
+            <label>Simbolo</label>
+            <input type="text" id="token-symbol" placeholder="Es. ZBC" maxlength="10" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Supply Totale</label>
+            <input type="number" id="token-supply" placeholder="1000000" />
+          </div>
+          <div class="form-group">
+            <label>Prezzo (XMR)</label>
+            <input type="number" id="token-price" placeholder="0.001" step="0.0001" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Descrizione</label>
+            <textarea id="token-desc" placeholder="Descrizione del token..."></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createToken()">🚀 Crea Token</button>
+        <div id="create-token-result" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MARKETPLACE ==================== -->
+  <div id="section-marketplace" class="section">
+    <div class="section-title">🛒 Marketplace</div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('marketplace', 'browse', this)">Sfoglia Offerte</button>
+      <button class="tab" onclick="showTab('marketplace', 'myoffers', this)">Le Mie Offerte</button>
+      <button class="tab" onclick="showTab('marketplace', 'orders', this)">I Miei Ordini</button>
+      <button class="tab" onclick="showTab('marketplace', 'post', this)">Pubblica Offerta</button>
+    </div>
+
+    <div id="marketplace-tab-browse">
+      <div class="panel">
+        <h2>🏪 Offerte Disponibili</h2>
+        <div class="form-row" style="margin-bottom:1rem;">
+          <div class="form-group" style="max-width:300px;">
+            <input type="text" id="search-offers" placeholder="Cerca offerte..." oninput="filterOffers()" />
+          </div>
+          <div class="form-group" style="max-width:200px;">
+            <select id="filter-category" onchange="filterOffers()">
+              <option value="">Tutte le categorie</option>
+              <option value="skills">Competenze</option>
+              <option value="goods">Beni</option>
+              <option value="services">Servizi</option>
+            </select>
+          </div>
+        </div>
+        <div id="offers-container">
+          <div class="loading"><span class="spinner"></span>Caricamento offerte...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="marketplace-tab-myoffers" style="display:none">
+      <div class="panel">
+        <h2>📦 Le Mie Offerte</h2>
+        <div id="my-offers-container">
+          <div class="loading"><span class="spinner"></span>Caricamento...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="marketplace-tab-orders" style="display:none">
+      <div class="panel">
+        <h2>📋 I Miei Ordini</h2>
+        <div id="my-orders-container">
+          <div class="loading"><span class="spinner"></span>Caricamento ordini...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="marketplace-tab-post" style="display:none">
+      <div class="panel">
+        <h2>📝 Pubblica Nuova Offerta</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Titolo</label>
+            <input type="text" id="offer-title" placeholder="Titolo offerta" />
+          </div>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="offer-category">
+              <option value="skills">Competenze</option>
+              <option value="goods">Beni</option>
+              <option value="services">Servizi</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prezzo (XMR)</label>
+            <input type="number" id="offer-price" placeholder="0.01" step="0.001" />
+          </div>
+          <div class="form-group">
+            <label>Quantità disponibile</label>
+            <input type="number" id="offer-qty" placeholder="1" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Descrizione</label>
+            <textarea id="offer-desc" placeholder="Descrivi la tua offerta..."></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="postOffer()">📤 Pubblica Offerta</button>
+        <div id="post-offer-result" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ESCROW ==================== -->
+  <div id="section-escrow" class="section">
+    <div class="section-title">🔒 Gestione Escrow</div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('escrow', 'active', this)">Escrow Attivi</button>
+      <button class="tab" onclick="showTab('escrow', 'create', this)">Crea Escrow</button>
+      <button class="tab" onclick="showTab('escrow', 'history', this)">Storico</button>
+    </div>
+
+    <div id="escrow-tab-active">
+      <div class="panel">
+        <h2>🔐 Escrow in Corso</h2>
+        <div id="active-escrows-container">
+          <div class="loading"><span class="spinner"></span>Caricamento escrow...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="escrow-tab-create" style="display:none">
+      <div class="panel">
+        <h2>➕ Crea Nuovo Escrow</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Indirizzo Acquirente</label>
+            <input type="text" id="escrow-buyer" placeholder="Indirizzo wallet acquirente" />
+          </div>
+          <div class="form-group">
+            <label>Indirizzo Venditore</label>
+            <input type="text" id="escrow-seller" placeholder="Indirizzo wallet venditore" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Importo (XMR)</label>
+            <input type="number" id="escrow-amount" placeholder="0.1" step="0.001" />
+          </div>
+          <div class="form-group">
+            <label>Arbitro (opzionale)</label>
+            <input type="text" id="escrow-arbiter" placeholder="Indirizzo arbitro" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createEscrow()">🔒 Crea Escrow</button>
+        <div id="create-escrow-result" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
+    <div id="escrow-tab-history" style="display:none">
+      <div class="panel">
+        <h2>📜 Storico Escrow</h2>
+        <div id="escrow-history-container">
+          <div class="loading"><span class="spinner"></span>Caricamento storico...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== REPUTATION ==================== -->
+  <div id="section-reputation" class="section">
+    <div class="section-title">⭐ Sistema Reputazione</div>
+    <div class="grid-2">
+      <div class="panel">
+        <h2>📊 Il Mio Score</h2>
+        <div id="reputation-score-container">
+          <div class="loading"><span class="spinner"></span>Caricamento...</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>🏅 NFT Reputazione</h2>
+        <div id="reputation-nfts-container">
+          <div class="loading"><span class="spinner"></span>Caricamento NFT...</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>💬 Recensioni Ricevute</h2>
+      <div id="reviews-container">
+        <div class="loading"><span class="spinner"></span>Caricamento recensioni...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TRANSACTIONS ==================== -->
+  <div id="section-transactions" class="section">
+    <div class="section-title">💸 Transazioni</div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('transactions', 'all', this)">Tutte</button>
+      <button class="tab" onclick="showTab('transactions', 'incoming', this)">In Entrata</button>
+      <button class="tab" onclick="showTab('transactions', 'outgoing', this)">In Uscita</button>
+      <button class="tab" onclick="showTab('transactions', 'pending', this)">In Sospeso</button>
+    </div>
+    <div id="transactions-tab-all">
+      <div class="panel">
+        <h2>📋 Storico Transazioni</h2>
+        <div id="transactions-container">
+          <div class="loading"><span class="spinner"></span>Caricamento transazioni...</div>
+        </div>
+      </div>
+    </div>
+    <div id="transactions-tab-incoming" style="display:none">
+      <div class="panel">
+        <h2>⬇️ Transazioni in Entrata</h2>
+        <div id="incoming-container"><div class="loading"><span class="spinner"></span>Caricamento...</div></div>
+      </div>
+    </div>
+    <div id="transactions-tab-outgoing" style="display:none">
+      <div class="panel">
+        <h2>⬆️ Transazioni in Uscita</h2>
+        <div id="outgoing-container"><div class="loading"><span class="spinner"></span>Caricamento...</div></div>
+      </div>
+    </div>
+    <div id="transactions-tab-pending" style="display:none">
+      <div class="panel">
+        <h2>⏳ Transazioni in Sospeso</h2>
+        <div id="pending-container"><div class="loading"><span class="spinner"></span>Caricamento...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCANNER ==================== -->
+  <div id="section-scanner" class="section">
+    <div class="section-title">🔍 Scanner & OSINT</div>
+    <div class="panel">
+      <h2>🧅 Scansione Servizi Onion</h2>
+      <div class="form-row">
+        <div class="form-group" style="flex:2;">
+          <label>Target (.onion)</label>
+          <input type="text" id="scan-target" placeholder="esempio.onion" />
+        </div>
+        <div class="form-group">
+          <label>Tipo Scansione</label>
+          <select id="scan-type">
+            <option value="full">Completa</option>
+            <option value="onionscan">OnionScan</option>
+            <option value="nmap">Nmap</option>
+            <option value="headers">Headers</option>
+            <option value="osint">OSINT</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="runScan()">🚀 Avvia Scansione</button>
+      <div id="scan-status" style="margin-top:1rem;"></div>
+    </div>
+    <div class="panel" id="scan-results-panel" style="display:none;">
+      <h2>📊 Risultati Scansione</h2>
+      <pre id="scan-results" style="background:var(--surface);padding:1rem;border-radius:8px;overflow-x:auto;font-size:0.8rem;color:#a5d6a7;white-space:pre-wrap;"></pre>
+    </div>
+    <div class="panel">
+      <h2>📜 Scansioni Recenti</h2>
+      <div id="recent-scans">
+        <div class="empty-state"><div class="icon">🔍</div><div>Nessuna scansione recente</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== CONFIG ====================
+const API_BASE = window.location.origin;
+let authToken = localStorage.getItem('zubster_token') || '';
+let currentUser = null;
+let allOffers = [];
+
+// ==================== AUTH ====================
+function getHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+  };
+}
+
+async function apiFetch(path, options = {}) {
