@@ -1,3 +1,4 @@
+
 const Token = require('../models/Token');
 const TokenHolding = require('../models/TokenHolding');
 const User = require('../models/User');
@@ -22,6 +23,93 @@ const getUserHoldings = async (userId) => {
     .populate('token')
     .populate('user', 'username email');
   return holdings;
+};
+
+const getWalletBalance = async (userId) => {
+  try {
+    const holdings = await TokenHolding.find({ user: userId })
+      .populate('token');
+    
+    const wallet = {
+      userId,
+      holdings: [],
+      totalValueXMR: 0
+    };
+
+    for (const holding of holdings) {
+      if (!holding.token) continue;
+      const availableAmount = holding.amount - (holding.lockedAmount || 0);
+      const valueXMR = availableAmount * (holding.token.tokenPrice || 0);
+      wallet.holdings.push({
+        tokenId: holding.token._id,
+        symbol: holding.token.symbol,
+        name: holding.token.name,
+        amount: holding.amount,
+        lockedAmount: holding.lockedAmount || 0,
+        availableAmount,
+        tokenPrice: holding.token.tokenPrice || 0,
+        valueXMR,
+        walletAddress: holding.walletAddress
+      });
+      wallet.totalValueXMR += valueXMR;
+    }
+
+    return wallet;
+  } catch (error) {
+    console.error('Errore in getWalletBalance:', error);
+    throw new Error('Errore nel recupero del wallet');
+  }
+};
+
+const transferTokens = async (fromUserId, toUserId, tokenId, amount) => {
+  try {
+    if (!amount || amount <= 0) throw new Error('Quantità non valida');
+
+    const token = await Token.findById(tokenId);
+    if (!token) throw new Error('Token non trovato');
+    if (token.status !== 'active') throw new Error('Token non disponibile');
+
+    const toUser = await User.findById(toUserId);
+    if (!toUser) throw new Error('Destinatario non trovato');
+
+    // Verifica holding mittente
+    const fromHolding = await TokenHolding.findOne({ user: fromUserId, token: tokenId });
+    if (!fromHolding) throw new Error('Holding non trovato');
+
+    const availableAmount = fromHolding.amount - (fromHolding.lockedAmount || 0);
+    if (availableAmount < amount) throw new Error('Saldo insufficiente');
+
+    // Aggiorna holding mittente
+    fromHolding.amount -= amount;
+    await fromHolding.save();
+
+    // Aggiorna o crea holding destinatario
+    let toHolding = await TokenHolding.findOne({ user: toUserId, token: tokenId });
+    if (!toHolding) {
+      toHolding = new TokenHolding({
+        user: toUserId,
+        token: tokenId,
+        amount: 0,
+        lockedAmount: 0,
+        purchasePrice: token.tokenPrice || 0,
+        walletAddress: '0x0000000000000000000000000000000000000000'
+      });
+    }
+    toHolding.amount += amount;
+    await toHolding.save();
+
+    return {
+      success: true,
+      from: fromUserId,
+      to: toUserId,
+      tokenId,
+      amount,
+      timestamp: new Date().toISOString()
+    };
+  } catch (error) {
+    console.error('Errore in transferTokens:', error);
+    throw error;
+  }
 };
 
 const createToken = async (tokenData) => {
@@ -88,6 +176,8 @@ module.exports = {
   getActiveTokens,
   getTokenById,
   getUserHoldings,
+  getWalletBalance,
+  transferTokens,
   createToken,
   purchaseTokens
 };
