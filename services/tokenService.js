@@ -1,15 +1,53 @@
+
 const Token = require('../models/Token');
 const TokenHolding = require('../models/TokenHolding');
 const User = require('../models/User');
 
+// Simple in-memory cache for dashboard performance optimization
+const cache = new Map();
+const CACHE_TTL = 60 * 1000; // 60 seconds
+
+function getCached(key) {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.timestamp > CACHE_TTL) {
+    cache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+function setCache(key, data) {
+  cache.set(key, { data, timestamp: Date.now() });
+}
+
+function invalidateCache(key) {
+  cache.delete(key);
+}
+
 const getActiveTokens = async () => {
-  return await Token.find({ status: 'active' });
+  const cacheKey = 'active_tokens';
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const tokens = await Token.find({ status: 'active' })
+    .select('name symbol status tokenPrice totalSupply createdAt')
+    .lean();
+
+  setCache(cacheKey, tokens);
+  return tokens;
 };
 
 const getTokenById = async (id) => {
   try {
-    const token = await Token.findById(id);
+    const cacheKey = `token_${id}`;
+    const cached = getCached(cacheKey);
+    if (cached) return cached;
+
+    const token = await Token.findById(id).lean();
     if (!token) return null;
+
+    setCache(cacheKey, token);
     return token;
   } catch (error) {
     console.error('Errore in getTokenById:', error);
@@ -18,20 +56,27 @@ const getTokenById = async (id) => {
 };
 
 const getUserHoldings = async (userId) => {
+  const cacheKey = `holdings_${userId}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
   const holdings = await TokenHolding.find({ user: userId })
-    .populate('token')
-    .populate('user', 'username email');
+    .populate('token', 'name symbol tokenPrice status')
+    .populate('user', 'username email')
+    .lean();
+
+  setCache(cacheKey, holdings);
   return holdings;
 };
 
 const createToken = async (tokenData) => {
   try {
     // Verifica che l'issuer esista
-    const issuer = await User.findById(tokenData.issuer);
+    const issuer = await User.findById(tokenData.issuer).lean();
     if (!issuer) throw new Error('Issuer non trovato');
 
     // Verifica che simbolo non sia duplicato
-    const existing = await Token.findOne({ symbol: tokenData.symbol });
+    const existing = await Token.findOne({ symbol: tokenData.symbol }).lean();
     if (existing) throw new Error('Simbolo già utilizzato');
 
     const token = new Token({
@@ -52,6 +97,10 @@ const createToken = async (tokenData) => {
       walletAddress: tokenData.walletAddress || '0x0000000000000000000000000000000000000000'
     });
     await holding.save();
+
+    // Invalidate caches after creation
+    invalidateCache('active_tokens');
+    invalidateCache(`holdings_${tokenData.issuer}`);
 
     return token;
   } catch (error) {
@@ -81,6 +130,10 @@ const purchaseTokens = async (userId, tokenId, amount, moneroTxid) => {
   holding.amount += amount;
   await holding.save();
 
+  // Invalidate user holdings cache after purchase
+  invalidateCache(`holdings_${userId}`);
+  invalidateCache(`token_${tokenId}`);
+
   return holding;
 };
 
@@ -89,5 +142,6 @@ module.exports = {
   getTokenById,
   getUserHoldings,
   createToken,
-  purchaseTokens
+  purchaseTokens,
+  invalidateCache
 };
