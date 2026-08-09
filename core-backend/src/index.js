@@ -1,60 +1,94 @@
+
 const express = require('express');
 const cors = require('cors');
-const helmet = require('helmet');
-require('dotenv').config();
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./api/v1/swagger');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(helmet());
 app.use(cors());
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
-// API Versioning - v1
-app.use('/api/v1', require('./api/v1'));
+// Documentazione API Interattiva
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customSiteTitle: 'API Documentazione Interattiva',
+  customCss: '.swagger-ui .topbar { display: none }',
+  swaggerOptions: {
+    persistAuthorization: true,
+    displayRequestDuration: true,
+    filter: true,
+    showExtensions: true,
+    showCommonExtensions: true
+  }
+}));
 
-// Payment routes
-const paymentRoutes = require('./payment/routes');
-app.use('/api/v1/payments', paymentRoutes);
+// Endpoint per ottenere la specifica OpenAPI in formato JSON
+app.get('/api-docs.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
+});
 
-// ============ SWAGGER DOCUMENTATION ============
-const { swaggerUi, specs } = require('./api/v1/swagger');
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
-console.log(`📖 API Docs: http://localhost:${PORT}/api-docs`);
+// Endpoint per ottenere la specifica OpenAPI in formato YAML
+app.get('/api-docs.yaml', (req, res) => {
+  try {
+    const yaml = require('js-yaml');
+    res.setHeader('Content-Type', 'text/yaml');
+    res.send(yaml.dump(swaggerSpec));
+  } catch (e) {
+    res.setHeader('Content-Type', 'application/json');
+    res.send(swaggerSpec);
+  }
+});
 
-// Health check
+// Route di health check
 app.get('/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    version: '1.0.0',
-    timestamp: new Date().toISOString(),
-    service: 'myzubster-backend'
-  });
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    error: 'Endpoint not found'
-  });
-});
+// Importa le routes esistenti se disponibili
+try {
+  const bookingsRouter = require('./routes/bookings');
+  app.use('/api/bookings', bookingsRouter);
+} catch (e) { /* route non disponibile */ }
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error('❌ Error:', err);
-  res.status(err.status || 500).json({
-    success: false,
-    error: err.message || 'Internal server error'
-  });
-});
+try {
+  const adminRouter = require('./routes/admin');
+  app.use('/api/admin', adminRouter);
+} catch (e) { /* route non disponibile */ }
 
-app.listen(PORT, () => {
-  console.log(`🚀 MyZubster Backend running on port ${PORT}`);
-  console.log(`📚 API v1: http://localhost:${PORT}/api/v1`);
-  console.log(`💰 Payments: http://localhost:${PORT}/api/v1/payments`);
-  console.log(`📖 API Docs: http://localhost:${PORT}/api-docs`);
-  console.log(`❤️  Health: http://localhost:${PORT}/health`);
-});
+try {
+  const escrowRouter = require('./routes/escrow');
+  app.use('/api/escrow', escrowRouter);
+} catch (e) { /* route non disponibile */ }
+
+try {
+  const skillRoutes = require('./routes/skillRoutes');
+  app.use('/api/skills', skillRoutes);
+} catch (e) { /* route non disponibile */ }
+
+try {
+  const quoteRoutes = require('./routes/quoteRoutes');
+  app.use('/api/quotes', quoteRoutes);
+} catch (e) { /* route non disponibile */ }
+
+try {
+  const paymentRoutes = require('./payment/routes');
+  app.use('/api/payments', paymentRoutes);
+} catch (e) { /* route non disponibile */ }
+
+try {
+  const reviewRoutes = require('./reviews/routes');
+  app.use('/api/reviews', reviewRoutes);
+} catch (e) { /* route non disponibile */ }
+
+const PORT = process.env.PORT || 3001;
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server avviato sulla porta ${PORT}`);
+    console.log(`📚 Documentazione API disponibile su http://localhost:${PORT}/api-docs`);
+    console.log(`📄 Specifica OpenAPI JSON: http://localhost:${PORT}/api-docs.json`);
+  });
+}
+
+module.exports = app;
