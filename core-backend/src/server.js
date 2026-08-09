@@ -1,96 +1,104 @@
+
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const path = require('path');
 
-// Importa le route
-const authRoutes = require('./routes/authRoutes');
-const userRoutes = require('./routes/userRoutes');
-const skillRoutes = require('./routes/skillRoutes');
-const bookingRoutes = require('./routes/bookingRoutes');
-const bookingHistoryRoutes = require('./routes/bookingHistoryRoutes'); // 👈 NUOVA ROUTE
-const paymentRoutes = require('./routes/paymentRoutes');
-const reviewRoutes = require('./routes/reviewRoutes');
-const escrowRoutes = require('./routes/escrowRoutes');
-const quoteRoutes = require('./routes/quoteRoutes');
-const chatRoutes = require('./routes/chatRoutes');
-
-// Carica le variabili d'ambiente
-dotenv.config();
-
 const app = express();
-const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
-  credentials: true
-}));
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve file statici (se necessario)
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// API v1 routes (includes Swagger docs)
+try {
+  const apiV1Router = require('./api/v1/index');
+  app.use('/api/v1', apiV1Router);
+} catch (e) {
+  console.warn('⚠️  API v1 router non disponibile:', e.message);
+}
 
-// ==================== ROUTES ====================
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/skills', skillRoutes);
-app.use('/api/bookings', bookingRoutes);
-app.use('/api/bookings', bookingHistoryRoutes); // 👈 NUOVA ROUTE PER LO STORICO
-app.use('/api/payments', paymentRoutes);
-app.use('/api/reviews', reviewRoutes);
-app.use('/api/escrow', escrowRoutes);
-app.use('/api/quotes', quoteRoutes);
-app.use('/api/chats', chatRoutes);
+// Import routes
+try {
+  const bookingsRouter = require('./routes/bookings');
+  app.use('/api/bookings', bookingsRouter);
+} catch (e) {
+  console.warn('⚠️  Bookings router non disponibile:', e.message);
+}
 
-// ==================== ROUTE DI TEST ====================
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
+try {
+  const skillsRouter = require('./routes/skills');
+  app.use('/api/skills', skillsRouter);
+} catch (e) {
+  console.warn('⚠️  Skills router non disponibile:', e.message);
+}
+
+try {
+  const usersRouter = require('./routes/users');
+  app.use('/api/users', usersRouter);
+} catch (e) {
+  console.warn('⚠️  Users router non disponibile:', e.message);
+}
+
+try {
+  const authRouter = require('./routes/auth');
+  app.use('/api/auth', authRouter);
+} catch (e) {
+  console.warn('⚠️  Auth router non disponibile:', e.message);
+}
+
+try {
+  const reviewsRouter = require('./routes/reviews');
+  app.use('/api/reviews', reviewsRouter);
+} catch (e) {
+  console.warn('⚠️  Reviews router non disponibile:', e.message);
+}
+
+try {
+  const paymentsRouter = require('./routes/payments');
+  app.use('/api/payments', paymentsRouter);
+} catch (e) {
+  console.warn('⚠️  Payments router non disponibile:', e.message);
+}
+
+try {
+  const notificationsRouter = require('./routes/notifications');
+  app.use('/api/notifications', notificationsRouter);
+} catch (e) {
+  console.warn('⚠️  Notifications router non disponibile:', e.message);
+}
+
+// Root redirect to docs
+app.get('/', (req, res) => {
+  res.redirect('/api/v1/docs');
 });
 
-// ==================== GESTIONE ERRORI 404 ====================
+// 404 handler
 app.use((req, res) => {
-  res.status(404).json({ 
-    success: false, 
-    error: 'Endpoint non trovato' 
+  res.status(404).json({
+    error: 'Not Found',
+    message: `Endpoint ${req.method} ${req.path} non trovato`,
+    docs: '/api/v1/docs'
   });
 });
 
-// ==================== GESTIONE ERRORI GLOBALE ====================
+// Error handler
 app.use((err, req, res, next) => {
-  console.error('Errore del server:', err.stack);
-  res.status(500).json({ 
-    success: false, 
-    error: 'Errore interno del server' 
+  console.error('❌ Errore server:', err);
+  res.status(err.status || 500).json({
+    error: 'Internal Server Error',
+    message: err.message || 'Errore interno del server'
   });
 });
 
-// ==================== CONNESSIONE AL DATABASE ====================
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/myzubster', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-.then(() => {
-  console.log('✅ Connesso a MongoDB');
-  // Avvia il server solo dopo la connessione al database
+const PORT = process.env.PORT || 3000;
+
+if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`🚀 Server avviato sulla porta ${PORT}`);
-    console.log(`📡 Ambiente: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🚀 Server avviato su porta ${PORT}`);
+    console.log(`📚 Documentazione API: http://localhost:${PORT}/api/v1/docs`);
+    console.log(`📋 OpenAPI JSON: http://localhost:${PORT}/api/v1/docs.json`);
   });
-})
-.catch((err) => {
-  console.error('❌ Errore di connessione a MongoDB:', err);
-  process.exit(1);
-});
-
-// Gestione segnali di terminazione
-process.on('SIGINT', () => {
-  mongoose.connection.close(() => {
-    console.log('🛑 Connessione MongoDB chiusa');
-    process.exit(0);
-  });
-});
+}
 
 module.exports = app;

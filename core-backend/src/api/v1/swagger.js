@@ -1,31 +1,26 @@
+
 const swaggerJsdoc = require('swagger-jsdoc');
-const swaggerUi = require('swagger-ui-express');
 
 const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'MyZubster API v1',
+      title: 'API Documentazione Interattiva',
       version: '1.0.0',
-      description: 'MyZubster Platform API - Skill Exchange & Booking System',
+      description: 'Documentazione API interattiva per il backend del marketplace',
       contact: {
-        name: 'Daniel Ioni',
-        email: 'admin@myzubster.com',
-        url: 'https://myzubster.com'
-      },
-      license: {
-        name: 'MIT / GPLv3',
-        url: 'https://github.com/h4x0rmyzubster/MyZubsterDanielIoni/blob/main/LICENSE'
+        name: 'Support',
+        email: 'support@example.com'
       }
     },
     servers: [
       {
-        url: 'http://localhost:5000/api/v1',
-        description: 'Development Server'
+        url: '/api/v1',
+        description: 'API v1'
       },
       {
-        url: 'https://api.myzubster.com/api/v1',
-        description: 'Production Server'
+        url: '/',
+        description: 'Root API'
       }
     ],
     components: {
@@ -37,61 +32,354 @@ const options = {
         }
       },
       schemas: {
+        User: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', description: 'ID utente' },
+            username: { type: 'string', description: 'Nome utente' },
+            email: { type: 'string', format: 'email', description: 'Email utente' },
+            createdAt: { type: 'string', format: 'date-time' }
+          }
+        },
         Booking: {
           type: 'object',
           properties: {
-            id: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j1' },
-            clientId: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j2' },
-            professionalId: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j3' },
-            skillId: { type: 'string', example: '65f1a2b3c4d5e6f7g8h9i0j4' },
-            date: { type: 'string', format: 'date-time', example: '2024-07-15T10:00:00Z' },
-            timeSlot: { type: 'string', example: '10:00-12:00' },
-            amount: { type: 'number', example: 150 },
-            status: {
-              type: 'string',
-              enum: ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'],
-              example: 'pending'
-            },
-            completedAt: { type: 'string', format: 'date-time', nullable: true },
-            createdAt: { type: 'string', format: 'date-time' },
-            updatedAt: { type: 'string', format: 'date-time' }
+            id: { type: 'string', description: 'ID prenotazione' },
+            userId: { type: 'string', description: 'ID utente' },
+            skillId: { type: 'string', description: 'ID skill' },
+            status: { type: 'string', enum: ['pending', 'confirmed', 'completed', 'cancelled'] },
+            createdAt: { type: 'string', format: 'date-time' }
           }
         },
-        BookingHistory: {
+        Skill: {
           type: 'object',
           properties: {
-            id: { type: 'string' },
-            skillTitle: { type: 'string' },
-            skillCategory: { type: 'string' },
-            clientName: { type: 'string' },
-            professionalName: { type: 'string' },
-            date: { type: 'string', format: 'date-time' },
-            timeSlot: { type: 'string' },
-            amount: { type: 'number' },
-            status: { type: 'string' },
-            completedAt: { type: 'string', format: 'date-time', nullable: true }
+            id: { type: 'string', description: 'ID skill' },
+            name: { type: 'string', description: 'Nome skill' },
+            description: { type: 'string', description: 'Descrizione skill' },
+            price: { type: 'number', description: 'Prezzo in XMR' }
+          }
+        },
+        Review: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', description: 'ID recensione' },
+            userId: { type: 'string', description: 'ID utente recensore' },
+            rating: { type: 'integer', minimum: 1, maximum: 5 },
+            comment: { type: 'string', description: 'Commento' }
+          }
+        },
+        Payment: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', description: 'ID pagamento' },
+            amount: { type: 'number', description: 'Importo in XMR' },
+            address: { type: 'string', description: 'Indirizzo Monero' },
+            status: { type: 'string', enum: ['pending', 'completed', 'failed'] },
+            txHash: { type: 'string', description: 'Hash transazione' }
           }
         },
         Error: {
           type: 'object',
           properties: {
-            success: { type: 'boolean', example: false },
-            error: { type: 'string', example: 'Error message description' }
+            error: { type: 'string', description: 'Messaggio di errore' },
+            message: { type: 'string', description: 'Dettagli errore' }
           }
         }
       }
     },
+    security: [{ bearerAuth: [] }],
     tags: [
-      { name: 'Bookings', description: 'Endpoint per la gestione delle prenotazioni' },
-      { name: 'Health', description: 'Endpoint per il health check' }
-    ]
+      { name: 'Auth', description: 'Autenticazione e autorizzazione' },
+      { name: 'Users', description: 'Gestione utenti' },
+      { name: 'Bookings', description: 'Gestione prenotazioni' },
+      { name: 'Skills', description: 'Gestione competenze' },
+      { name: 'Reviews', description: 'Gestione recensioni' },
+      { name: 'Payments', description: 'Gestione pagamenti' },
+      { name: 'Notifications', description: 'Gestione notifiche' }
+    ],
+    paths: {
+      '/auth/register': {
+        post: {
+          tags: ['Auth'],
+          summary: 'Registrazione nuovo utente',
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['username', 'email', 'password'],
+                  properties: {
+                    username: { type: 'string', example: 'mario_rossi' },
+                    email: { type: 'string', format: 'email', example: 'mario@example.com' },
+                    password: { type: 'string', minLength: 8, example: 'Password123!' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            201: {
+              description: 'Utente registrato con successo',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      token: { type: 'string', description: 'JWT token' },
+                      user: { '$ref': '#/components/schemas/User' }
+                    }
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Dati non validi',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Error' } } }
+            }
+          }
+        }
+      },
+      '/auth/login': {
+        post: {
+          tags: ['Auth'],
+          summary: 'Login utente',
+          security: [],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['email', 'password'],
+                  properties: {
+                    email: { type: 'string', format: 'email', example: 'mario@example.com' },
+                    password: { type: 'string', example: 'Password123!' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: {
+              description: 'Login effettuato con successo',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      token: { type: 'string', description: 'JWT token' },
+                      user: { '$ref': '#/components/schemas/User' }
+                    }
+                  }
+                }
+              }
+            },
+            401: {
+              description: 'Credenziali non valide',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Error' } } }
+            }
+          }
+        }
+      },
+      '/users': {
+        get: {
+          tags: ['Users'],
+          summary: 'Lista utenti',
+          responses: {
+            200: {
+              description: 'Lista utenti',
+              content: {
+                'application/json': {
+                  schema: { type: 'array', items: { '$ref': '#/components/schemas/User' } }
+                }
+              }
+            }
+          }
+        }
+      },
+      '/users/{id}': {
+        get: {
+          tags: ['Users'],
+          summary: 'Ottieni utente per ID',
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'ID utente' }
+          ],
+          responses: {
+            200: {
+              description: 'Dati utente',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/User' } } }
+            },
+            404: {
+              description: 'Utente non trovato',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Error' } } }
+            }
+          }
+        }
+      },
+      '/bookings': {
+        get: {
+          tags: ['Bookings'],
+          summary: 'Lista prenotazioni utente',
+          responses: {
+            200: {
+              description: 'Lista prenotazioni',
+              content: {
+                'application/json': {
+                  schema: { type: 'array', items: { '$ref': '#/components/schemas/Booking' } }
+                }
+              }
+            }
+          }
+        },
+        post: {
+          tags: ['Bookings'],
+          summary: 'Crea nuova prenotazione',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['skillId'],
+                  properties: {
+                    skillId: { type: 'string', description: 'ID skill da prenotare' },
+                    notes: { type: 'string', description: 'Note aggiuntive' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            201: {
+              description: 'Prenotazione creata',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Booking' } } }
+            },
+            400: {
+              description: 'Dati non validi',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Error' } } }
+            }
+          }
+        }
+      },
+      '/skills': {
+        get: {
+          tags: ['Skills'],
+          summary: 'Lista competenze disponibili',
+          security: [],
+          parameters: [
+            { name: 'category', in: 'query', schema: { type: 'string' }, description: 'Filtra per categoria' },
+            { name: 'page', in: 'query', schema: { type: 'integer', default: 1 }, description: 'Numero pagina' },
+            { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 }, description: 'Risultati per pagina' }
+          ],
+          responses: {
+            200: {
+              description: 'Lista competenze',
+              content: {
+                'application/json': {
+                  schema: { type: 'array', items: { '$ref': '#/components/schemas/Skill' } }
+                }
+              }
+            }
+          }
+        }
+      },
+      '/reviews': {
+        get: {
+          tags: ['Reviews'],
+          summary: 'Lista recensioni',
+          security: [],
+          responses: {
+            200: {
+              description: 'Lista recensioni',
+              content: {
+                'application/json': {
+                  schema: { type: 'array', items: { '$ref': '#/components/schemas/Review' } }
+                }
+              }
+            }
+          }
+        },
+        post: {
+          tags: ['Reviews'],
+          summary: 'Crea nuova recensione',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['rating', 'bookingId'],
+                  properties: {
+                    bookingId: { type: 'string', description: 'ID prenotazione' },
+                    rating: { type: 'integer', minimum: 1, maximum: 5 },
+                    comment: { type: 'string', description: 'Commento recensione' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            201: {
+              description: 'Recensione creata',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Review' } } }
+            }
+          }
+        }
+      },
+      '/payments/create': {
+        post: {
+          tags: ['Payments'],
+          summary: 'Crea richiesta di pagamento Monero',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['bookingId', 'amount'],
+                  properties: {
+                    bookingId: { type: 'string', description: 'ID prenotazione' },
+                    amount: { type: 'number', description: 'Importo in XMR' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            201: {
+              description: 'Pagamento creato',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Payment' } } }
+            }
+          }
+        }
+      },
+      '/payments/status/{id}': {
+        get: {
+          tags: ['Payments'],
+          summary: 'Verifica stato pagamento',
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'ID pagamento' }
+          ],
+          responses: {
+            200: {
+              description: 'Stato pagamento',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Payment' } } }
+            },
+            404: {
+              description: 'Pagamento non trovato',
+              content: { 'application/json': { schema: { '$ref': '#/components/schemas/Error' } } }
+            }
+          }
+        }
+      }
+    }
   },
-  apis: ['./src/api/v1/*.js']
+  apis: []
 };
 
-const specs = swaggerJsdoc(options);
+const swaggerSpec = swaggerJsdoc(options);
 
-module.exports = {
-  swaggerUi,
-  specs
-};
+module.exports = swaggerSpec;
