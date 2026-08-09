@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """
 My DeepWebHarvester - Scraping OSINT di siti onion
@@ -12,6 +13,13 @@ from urllib.parse import urljoin
 
 TARGET = "http://awazonsnag7pv4jxhfeiw37nuibg3gibokou2sawcgucapt3d2tyggid.onion"
 PROXY = {'http': 'socks5h://127.0.0.1:9050', 'https': 'socks5h://127.0.0.1:9050'}
+
+# Community / Social links
+COMMUNITY = {
+    'discord': 'https://discord.gg/placeholder',  # Issue #1012 - Discord Community Server
+    'platform': 'Discord',
+    'issue': 1012
+}
 
 def harvest(url, depth=1):
     visited = set()
@@ -54,6 +62,7 @@ def harvest(url, depth=1):
 
 if __name__ == "__main__":
     print("🧅 My DeepWebHarvester")
+    print(f"💬 Community Discord: {COMMUNITY['discord']} (Issue #{COMMUNITY['issue']})")
     data = harvest(TARGET, depth=1)
     print(f"📊 Pagine: {len(data['pages'])}")
     print(f"💰 BTC: {len(data['btc'])}")
