@@ -1,0 +1,669 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyZubster – Dashboard Unificata</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a2e;
+      --card: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #eaeaea;
+      --muted: #888;
+      --success: #2ecc71;
+      --warning: #f39c12;
+      --danger: #e74c3c;
+      --border: #2a2a4a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    /* NAV */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-brand {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+    .nav-brand span { color: var(--text); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+    .nav-user {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+    }
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem;
+    }
+    /* LAYOUT */
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    .page-header {
+      margin-bottom: 2rem;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; }
+    .page-header p { color: var(--muted); margin-top: 0.3rem; }
+    /* STATS ROW */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--accent); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 1.6rem; font-weight: 700; }
+    .stat-value.green { color: var(--success); }
+    .stat-value.red { color: var(--danger); }
+    .stat-value.yellow { color: var(--warning); }
+    .stat-delta { font-size: 0.75rem; color: var(--muted); }
+    .stat-delta.up { color: var(--success); }
+    .stat-delta.down { color: var(--danger); }
+    /* MAIN GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    /* CARDS */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    .card-title { font-size: 1rem; font-weight: 600; }
+    .card-action {
+      font-size: 0.8rem;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .tab-btn:hover:not(.active) { color: var(--text); background: var(--border); }
+    /* TABLE */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .data-table th {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table td {
+      padding: 0.75rem 0.75rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+    /* BADGES */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .badge-success { background: rgba(46,204,113,0.15); color: var(--success); }
+    .badge-warning { background: rgba(243,156,18,0.15); color: var(--warning); }
+    .badge-danger  { background: rgba(231,76,60,0.15); color: var(--danger); }
+    .badge-info    { background: rgba(52,152,219,0.15); color: #3498db; }
+    .badge-muted   { background: rgba(136,136,136,0.15); color: var(--muted); }
+    /* ACTIVITY FEED */
+    .activity-list { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      background: rgba(255,255,255,0.02);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .activity-icon {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .activity-icon.green { background: rgba(46,204,113,0.15); }
+    .activity-icon.red   { background: rgba(231,76,60,0.15); }
+    .activity-icon.blue  { background: rgba(52,152,219,0.15); }
+    .activity-icon.yellow{ background: rgba(243,156,18,0.15); }
+    .activity-body { flex: 1; }
+    .activity-body p { font-size: 0.85rem; line-height: 1.4; }
+    .activity-body .time { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+    /* TOKEN HOLDINGS */
+    .token-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .token-row:last-child { border-bottom: none; }
+    .token-info { display: flex; align-items: center; gap: 0.75rem; }
+    .token-logo {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.75rem;
+    }
+    .token-name { font-size: 0.9rem; font-weight: 600; }
+    .token-symbol { font-size: 0.75rem; color: var(--muted); }
+    .token-amount { text-align: right; }
+    .token-amount .amount { font-size: 0.9rem; font-weight: 600; }
+    .token-amount .value { font-size: 0.75rem; color: var(--muted); }
+    /* PROGRESS */
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent), #f06292);
+      transition: width 0.5s ease;
+    }
+    /* QUICK ACTIONS */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+    .action-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      background: rgba(233,69,96,0.08);
+      transform: translateY(-1px);
+    }
+    .action-btn .icon { font-size: 1.4rem; }
+    .action-btn .label { font-size: 0.8rem; color: var(--muted); }
+    /* ESCROW STATUS */
+    .escrow-item {
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      background: rgba(255,255,255,0.02);
+    }
+    .escrow-item:last-child { margin-bottom: 0; }
+    .escrow-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+    .escrow-id { font-size: 0.8rem; color: var(--muted); font-family: monospace; }
+    .escrow-amount { font-weight: 600; font-size: 0.9rem; }
+    .escrow-parties { font-size: 0.78rem; color: var(--muted); }
+    /* REPUTATION */
+    .rep-score {
+      text-align: center;
+      padding: 1rem 0;
+    }
+    .rep-score .score { font-size: 3rem; font-weight: 700; color: var(--success); }
+    .rep-score .max { font-size: 1rem; color: var(--muted); }
+    .rep-score .label { font-size: 0.85rem; color: var(--muted); margin-top: 0.3rem; }
+    .rep-bars { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .rep-bar-row { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; }
+    .rep-bar-label { width: 90px; color: var(--muted); }
+    .rep-bar-track { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .rep-bar-fill { height: 100%; border-radius: 3px; background: var(--success); }
+    .rep-bar-val { width: 30px; text-align: right; color: var(--muted); }
+    /* NOTIFICATIONS DOT */
+    .notif-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    /* LOADING SKELETON */
+    .skeleton {
+      background: linear-gradient(90deg, var(--border) 25%, rgba(255,255,255,0.05) 50%, var(--border) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    /* WALLET PANEL */
+    .wallet-address {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-all;
+      background: rgba(255,255,255,0.04);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      margin-top: 0.5rem;
+      border: 1px solid var(--border);
+    }
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      margin-left: 0.5rem;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    /* BOTTOM GRID */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 1100px) {
+      .bottom-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 700px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">My<span>Zubster</span></div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">Dashboard</a></li>
+    <li><a href="#">Marketplace</a></li>
+    <li><a href="#">Token</a></li>
+    <li><a href="#">Escrow</a></li>
+    <li><a href="#">OSINT</a></li>
+    <li><a href="#">Scanner</a></li>
+    <li><a href="#">Admin</a></li>
+  </ul>
+  <div class="nav-user">
+    <span style="color:var(--muted);font-size:0.8rem;">Rete: <span style="color:var(--success)">● Tor</span></span>
+    <div class="avatar">MZ</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <h1>🏠 Dashboard Unificata <span style="color:var(--accent)">MyZubster</span> Ecosystem</h1>
+    <p>Panoramica completa del tuo ecosistema – Token · Marketplace · Escrow · Reputazione · OSINT</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">💰 Saldo XMR</div>
+      <div class="stat-value green" id="xmr-balance">0.8432</div>
+      <div class="stat-delta up">↑ +0.012 oggi</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🪙 Token Attivi</div>
+      <div class="stat-value" id="token-count">7</div>
+      <div class="stat-delta">in portafoglio</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🛒 Ordini Aperti</div>
+      <div class="stat-value yellow" id="orders-open">3</div>
+      <div class="stat-delta">2 in attesa pagamento</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🔒 Escrow Attivi</div>
+      <div class="stat-value" id="escrow-count">2</div>
+      <div class="stat-delta">0.24 XMR bloccati</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">⭐ Reputazione</div>
+      <div class="stat-value green" id="rep-score">94</div>
+      <div class="stat-delta up">↑ +2 questa settimana</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🔍 Scan Completati</div>
+      <div class="stat-value" id="scan-count">12</div>
+      <div class="stat-delta">3 nuovi risultati</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: ORDINI / MARKETPLACE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📦 Ordini & Marketplace</span>
+        <a class="card-action" href="#">Vedi tutti →</a>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(this,'tab-orders')">Ordini</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-offers')">Offerte</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-requests')">Richieste</button>
+      </div>
+
+      <!-- TAB: ORDINI -->
+      <div id="tab-orders">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Servizio</th>
+              <th>Importo XMR</th>
+              <th>Stato</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code style="font-size:0.75rem;color:var(--muted)">#ORD-001</code></td>
+              <td>Sviluppo Smart Contract</td>
+              <td>0.120 XMR</td>
+              <td><span class="badge badge-warning">In attesa</span></td>
+              <td>2026-08-08</td>
+            </tr>
+            <tr>
+              <td><code style="font-size:0.75rem;color:var(--muted)">#ORD-002</code></td>
+              <td>Analisi OSINT</td>
+              <td>0.045 XMR</td>
+              <td><span class="badge badge-success">Completato</span></td>
+              <td>2026-08-07</td>
+            </tr>
+            <tr>
+              <td><code style="font-size:0.75rem;color:var(--muted)">#ORD-003</code></td>
+              <td>Consulenza Privacy</td>
+              <td>0.080 XMR</td>
+              <td><span class="badge badge-info">In corso</span></td>
+              <td>2026-08-06</td>
+            </tr>
+            <tr>
+              <td><code style="font-size:0.75rem;color:var(--muted)">#ORD-004</code></td>
+              <td>Scan Onion Service</td>
+              <td>0.030 XMR</td>
+              <td><span class="badge badge-success">Completato</span></td>
+              <td>2026-08-05</td>
+            </tr>
+            <tr>
+              <td><code style="font-size:0.75rem;color:var(--muted)">#ORD-005</code></td>
+              <td>Minting NFT Tari</td>
+              <td>0.200 XMR</td>
+              <td><span class="badge badge-danger">Disputato</span></td>
+              <td>2026-08-04</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TAB: OFFERTE -->
+      <div id="tab-offers" style="display:none">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Titolo</th>
+              <th>Categoria</th>
+              <th>Prezzo</th>
+              <th>Stato</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Sviluppo DApp Monero</td>
+              <td>Dev</td>
+              <td>0.5 XMR</td>
+              <td><span class="badge badge-success">Attiva</span></td>
+            </tr>
+            <tr>
+              <td>Penetration Testing Onion</td>
+              <td>Security</td>
+              <td>0.3 XMR</td>
+              <td><span class="badge badge-success">Attiva</span></td>
+            </tr>
+            <tr>
+              <td>Consulenza Tor Network</td>
+              <td>Privacy</td>
+              <td>0.15 XMR</td>
+              <td><span class="badge badge-muted">Bozza</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TAB: RICHIESTE -->
+      <div id="tab-requests" style="display:none">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Richiesta</th>
+              <th>Budget</th>
+              <th>Offerte</th>
+              <th>Scadenza</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Audit smart contract Tari</td>
+              <td>0.4 XMR</td>
+              <td>3</td>
+              <td>2026-08-15</td>
+            </tr>
+            <tr>
+              <td>Setup nodo Monero</td>
+              <td>0.1 XMR</td>
+              <td>7</td>
+              <td>2026-08-12</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT: ATTIVITÀ RECENTE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔔 Attività Recente <span class="notif-dot"></span></span>
+        <a class="card-action" href="#">Segna letto</a>
+      </div>
+      <ul class="activity-list" id="activity-feed">
+        <li class="activity-item">
+          <div class="activity-icon green">✅</div>
+          <div class="activity-body">
+            <p>Pagamento XMR ricevuto per <strong>ORD-002</strong></p>
+            <div class="time">5 minuti fa</div>
+          </div>
+        </li>
+        <li class="activity-item">
+          <div class="activity-icon blue">🔒</div>
+          <div class="activity-body">
+            <p>Escrow <strong>#ESC-007</strong> creato – 0.12 XMR bloccati</p>
+            <div class="time">32 minuti fa</div>
+          </div>
+        </li>
+        <li class="activity-item">
+          <div class="activity-icon yellow">🪙</div>
+          <div class="activity-body">
+            <p>Acquistati <strong>50 ZBT</strong> token al prezzo 0.002 XMR</p>
+            <div class="time">1 ora fa</div>
+          </div>
+        </li>
+        <li class="activity-item">
+          <div class="activity-icon blue">🔍</div>
+          <div class="activity-body">
+            <p>Scan OSINT completato su <strong>target.onion</strong> – 3 wallet trovati</p>
+            <div class="time">2 ore fa</div>
+          </div>
+        </li>
+        <li class="activity-item">
+          <div class="activity-icon red">⚠️</div>
+          <div class="activity-body">
+            <p>Disputa aperta su ordine <strong>#ORD-005</strong></p>
+            <div class="time">3 ore fa</div>
+          </div>
+        </li>
+        <li class="activity-item">
+          <div class="activity-icon green">⭐</div>
+          <div class="activity-body">
+            <p>Recensione 5/5 ricevuta da <strong>user_a1b2</strong></p>
+            <div class="time">ieri</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- TOKEN HOLDINGS -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🪙 Token Holdings</span>
+        <a class="card-action" href="#">Gestisci →</a>
+      </div>
+      <div id="token-holdings">
+        <div class="token-row">
+          <div class="token-info">
+            <div class="token-logo">ZBT</div>
+            <div>
+              <div class="token-name">ZubsterToken</div>
+              <div class="token-symbol">ZBT</div>
+            </div>
+          </div>
+          <div class="token-amount">
+            <div class="amount">1,250</div>
+            <div class="value">≈ 2.5 XMR</div>
+          </div>
+        </div>
+        <div class="token-row">
+          <div class="token-info">
+            <div class="token-logo" style="background:linear-gradient(135deg,#2ecc71,#27ae60)">PVT</div>
+            <div>
+              <div class="token-name">PrivacyToken</div>
+              <div class="token-symbol">PVT</div>
+            </div>
+          </div>
+          <div class="token-amount">
+            <div class="amount">500</div>
+            <div class="value">≈ 0.75 XMR</div>
+          </div>
+        </div>
+        <div class="token-row">
+          <div class="token-info">
+            <div class="token-logo" style="background:linear-gradient(135deg,#3498db,#2980b9)">TRX</div>
+            <div>
+              <div class="token-name
