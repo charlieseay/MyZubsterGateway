@@ -1,0 +1,693 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mappa Interattiva Hera</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2a2a4a;
+      box-shadow: 0 2px 20px rgba(0, 150, 255, 0.15);
+    }
+
+    .header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #00d4ff;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
+      letter-spacing: 1px;
+    }
+
+    .header .subtitle {
+      font-size: 0.8rem;
+      color: #7a8ba0;
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid #00d4ff;
+      color: #00d4ff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .main-container {
+      display: flex;
+      height: calc(100vh - 65px);
+    }
+
+    .sidebar {
+      width: 320px;
+      background: #0d0d1a;
+      border-right: 1px solid #1e1e3a;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid #1e1e3a;
+    }
+
+    .sidebar-section h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #00d4ff;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      color: #e0e0e0;
+      padding: 10px 36px 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #00d4ff;
+    }
+
+    .search-box .search-icon {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #7a8ba0;
+      font-size: 0.9rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+
+    .filter-item:hover {
+      background: #1a1a2e;
+    }
+
+    .filter-item input[type="checkbox"] {
+      accent-color: #00d4ff;
+      width: 14px;
+      height: 14px;
+    }
+
+    .filter-item label {
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .filter-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .filter-count {
+      margin-left: auto;
+      background: #1e1e3a;
+      color: #7a8ba0;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #00d4ff;
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.7rem;
+      color: #7a8ba0;
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .node-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .node-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #1a1a2e;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .node-item:hover {
+      background: #1a1a2e;
+    }
+
+    .node-item.active {
+      background: rgba(0, 212, 255, 0.08);
+      border-left: 3px solid #00d4ff;
+    }
+
+    .node-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .node-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .node-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e0e0e0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .node-meta {
+      font-size: 0.72rem;
+      color: #7a8ba0;
+      margin-top: 2px;
+    }
+
+    .node-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .status-online { background: #00ff88; box-shadow: 0 0 6px rgba(0,255,136,0.6); }
+    .status-offline { background: #ff4444; }
+    .status-warning { background: #ffaa00; box-shadow: 0 0 6px rgba(255,170,0,0.6); }
+
+    #map {
+      flex: 1;
+      position: relative;
+    }
+
+    .map-controls {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-btn {
+      background: rgba(13, 13, 26, 0.9);
+      border: 1px solid #2a2a4a;
+      color: #e0e0e0;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.2s;
+      backdrop-filter: blur(4px);
+    }
+
+    .map-btn:hover {
+      border-color: #00d4ff;
+      color: #00d4ff;
+    }
+
+    .leaflet-container {
+      background: #0d0d1a;
+    }
+
+    .custom-popup .leaflet-popup-content-wrapper {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      color: #e0e0e0;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .custom-popup .leaflet-popup-tip {
+      background: #1a1a2e;
+    }
+
+    .popup-content {
+      min-width: 200px;
+    }
+
+    .popup-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    .popup-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #00d4ff;
+    }
+
+    .popup-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      padding: 3px 0;
+      color: #b0b8c8;
+    }
+
+    .popup-row span:last-child {
+      color: #e0e0e0;
+      font-weight: 500;
+    }
+
+    .popup-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .badge-online { background: rgba(0,255,136,0.15); color: #00ff88; border: 1px solid rgba(0,255,136,0.3); }
+    .badge-offline { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid rgba(255,68,68,0.3); }
+    .badge-warning { background: rgba(255,170,0,0.15); color: #ffaa00; border: 1px solid rgba(255,170,0,0.3); }
+
+    .map-legend {
+      position: absolute;
+      bottom: 24px;
+      left: 16px;
+      z-index: 1000;
+      background: rgba(13, 13, 26, 0.9);
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .legend-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #00d4ff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: #b0b8c8;
+      margin-bottom: 4px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0d0d1a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #2a2a4a;
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3a3a6a;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>🗺️ Mappa Interattiva Hera</h1>
+      <div class="subtitle">Monitoraggio nodi e servizi in tempo reale</div>
+    </div>
+    <div class="status-badge">● LIVE</div>
+  </div>
+
+  <div class="main-container">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <h3>Ricerca</h3>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Cerca nodo, città, servizio..." />
+          <span class="search-icon">🔍</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Filtri</h3>
+        <div class="filter-group">
+          <div class="filter-item">
+            <input type="checkbox" id="filter-marketplace" checked />
+            <label for="filter-marketplace">
+              <span class="filter-dot" style="background:#00d4ff;"></span>
+              Marketplace
+            </label>
+            <span class="filter-count" id="count-marketplace">0</span>
+          </div>
+          <div class="filter-item">
+            <input type="checkbox" id="filter-escrow" checked />
+            <label for="filter-escrow">
+              <span class="filter-dot" style="background:#a855f7;"></span>
+              Escrow
+            </label>
+            <span class="filter-count" id="count-escrow">0</span>
+          </div>
+          <div class="filter-item">
+            <input type="checkbox" id="filter-payment" checked />
+            <label for="filter-payment">
+              <span class="filter-dot" style="background:#f59e0b;"></span>
+              Pagamento
+            </label>
+            <span class="filter-count" id="count-payment">0</span>
+          </div>
+          <div class="filter-item">
+            <input type="checkbox" id="filter-relay" checked />
+            <label for="filter-relay">
+              <span class="filter-dot" style="background:#10b981;"></span>
+              Relay
+            </label>
+            <span class="filter-count" id="count-relay">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Statistiche</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">Nodi Totali</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-online" style="color:#00ff88;">0</div>
+            <div class="stat-label">Online</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-offline" style="color:#ff4444;">0</div>
+            <div class="stat-label">Offline</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-warning" style="color:#ffaa00;">0</div>
+            <div class="stat-label">Warning</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Nodi</h3>
+      </div>
+      <div class="node-list" id="nodeList"></div>
+    </div>
+
+    <div id="map">
+      <div class="map-controls">
+        <button class="map-btn" id="btn-reset" title="Reset vista">⌂</button>
+        <button class="map-btn" id="btn-cluster" title="Raggruppa nodi">⬡</button>
+        <button class="map-btn" id="btn-heatmap" title="Mappa di calore">🔥</button>
+        <button class="map-btn" id="btn-fullscreen" title="Schermo intero">⛶</button>
+      </div>
+
+      <div class="map-legend">
+        <div class="legend-title">Legenda</div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#00d4ff;"></span> Marketplace
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#a855f7;"></span> Escrow
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#f59e0b;"></span> Pagamento
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background:#10b981;"></span> Relay
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot status-online"></span> Online
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot status-warning"></span> Warning
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot status-offline"></span> Offline
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ─── DATI NODI ─────────────────────────────────────────────────────────────
+    const nodes = [
+      { id: 1,  name: 'Hera-Node-IT-01',  city: 'Milano',       country: 'Italia',      lat: 45.4654,  lng: 9.1859,   type: 'marketplace', status: 'online',  uptime: '99.8%', latency: '12ms',  version: '2.4.1' },
+      { id: 2,  name: 'Hera-Node-IT-02',  city: 'Roma',         country: 'Italia',      lat: 41.9028,  lng: 12.4964,  type: 'escrow',      status: 'online',  uptime: '98.2%', latency: '18ms',  version: '2.4.1' },
+      { id: 3,  name: 'Hera-Node-DE-01',  city: 'Berlino',      country: 'Germania',    lat: 52.5200,  lng: 13.4050,  type: 'relay',       status: 'online',  uptime: '99.9%', latency: '8ms',   version: '2.4.0' },
+      { id: 4,  name: 'Hera-Node-DE-02',  city: 'Francoforte',  country: 'Germania',    lat: 50.1109,  lng: 8.6821,   type: 'payment',     status: 'warning', uptime: '95.1%', latency: '45ms',  version: '2.3.9' },
+      { id: 5,  name: 'Hera-Node-FR-01',  city: 'Parigi',       country: 'Francia',     lat: 48.8566,  lng: 2.3522,   type: 'marketplace', status: 'online',  uptime: '99.5%', latency: '10ms',  version: '2.4.1' },
+      { id: 6,  name: 'Hera-Node-NL-01',  city: 'Amsterdam',    country: 'Olanda',      lat: 52.3676,  lng: 4.9041,   type: 'relay',       status: 'online',  uptime: '99.7%', latency: '9ms',   version: '2.4.1' },
+      { id: 7,  name: 'Hera-Node-SE-01',  city: 'Stoccolma',    country: 'Svezia',      lat: 59.3293,  lng: 18.0686,  type: 'escrow',      status: 'offline', uptime: '0.0%',  latency: 'N/A',   version: '2.3.8' },
+      { id: 8,  name: 'Hera-Node-CH-01',  city: 'Zurigo',       country: 'Svizzera',    lat: 47.3769,  lng: 8.5417,   type: 'payment',     status: 'online',  uptime: '99.9%', latency: '7ms',   version: '2.4.1' },
+      { id: 9,  name: 'Hera-Node-ES-01',  city: 'Madrid',       country: 'Spagna',      lat: 40.4168,  lng: -3.7038,  type: 'marketplace', status: 'online',  uptime: '97.8%', latency: '22ms',  version: '2.4.0' },
+      { id: 10, name: 'Hera-Node-PL-01',  city: 'Varsavia',     country: 'Polonia',     lat: 52.2297,  lng: 21.0122,  type: 'relay',       status: 'warning', uptime: '91.3%', latency: '67ms',  version: '2.3.7' },
+      { id: 11, name: 'Hera-Node-AT-01',  city: 'Vienna',       country: 'Austria',     lat: 48.2082,  lng: 16.3738,  type: 'escrow',      status: 'online',  uptime: '99.1%', latency: '14ms',  version: '2.4.1' },
+      { id: 12, name: 'Hera-Node-PT-01',  city: 'Lisbona',      country: 'Portogallo',  lat: 38.7223,  lng: -9.1393,  type: 'payment',     status: 'online',  uptime: '98.6%', latency: '19ms',  version: '2.4.0' },
+      { id: 13, name: 'Hera-Node-BE-01',  city: 'Bruxelles',    country: 'Belgio',      lat: 50.8503,  lng: 4.3517,   type: 'relay',       status: 'online',  uptime: '99.4%', latency: '11ms',  version: '2.4.1' },
+      { id: 14, name: 'Hera-Node-CZ-01',  city: 'Praga',        country: 'Rep. Ceca',   lat: 50.0755,  lng: 14.4378,  type: 'marketplace', status: 'online',  uptime: '98.9%', latency: '16ms',  version: '2.4.0' },
+      { id: 15, name: 'Hera-Node-RO-01',  city: 'Bucarest',     country: 'Romania',     lat: 44.4268,  lng: 26.1025,  type: 'payment',     status: 'offline', uptime: '0.0%',  latency: 'N/A',   version: '2.3.6' },
+    ];
+
+    // ─── CONFIGURAZIONE COLORI ──────────────────────────────────────────────────
+    const typeColors = {
+      marketplace: '#00d4ff',
+      escrow:      '#a855f7',
+      payment:     '#f59e0b',
+      relay:       '#10b981'
+    };
+
+    const typeIcons = {
+      marketplace: '🛒',
+      escrow:      '🔐',
+      payment:     '💳',
+      relay:       '📡'
+    };
+
+    const statusColors = {
+      online:  '#00ff88',
+      offline: '#ff4444',
+      warning: '#ffaa00'
+    };
+
+    // ─── INIZIALIZZAZIONE MAPPA ─────────────────────────────────────────────────
+    const map = L.map('map', {
+      center: [50.0, 10.0],
+      zoom: 5,
+      zoomControl: false,
+      attributionControl: false
+    });
+
+    // Tile layer dark
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap contributors © CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Attribuzione personalizzata
+    L.control.attribution({ position: 'bottomright', prefix: 'Hera Network' }).addTo(map);
+
+    // Zoom control personalizzato
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    // ─── CREAZIONE MARKER ───────────────────────────────────────────────────────
+    const markers = {};
+    const markerLayer = L.layerGroup().addTo(map);
+
+    function createMarkerIcon(node) {
+      const color = typeColors[node.type] || '#888';
+      const statusColor = statusColors[node.status] || '#888';
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="42" viewBox="0 0 36 42">
+          <defs>
+            <filter id="glow-${node.id}">
+              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <path d="M18 0 C8.06 0 0 8.06 0 18 C0 31.5 18 42 18 42 C18 42 36 31.5 36 18 C36 8.06 27.94 0 18 0Z"
+                fill="${color}" fill-opacity="0.9" filter="url(#glow-${node.id})"/>
+          <circle cx="18" cy="18" r="10" fill="rgba(0,0,0,0.4)"/>
+          <circle cx="27" cy="8" r="5" fill="${statusColor}" stroke="#0d0d1a" stroke-width="1.5"/>
+        </svg>`;
+
+      return L.divIcon({
+        html: svg,
+        className: '',
+        iconSize: [36, 42],
+        iconAnchor: [18, 42],
+        popupAnchor: [0, -44]
+      });
+    }
+
+    function createPopupContent(node) {
+      const badgeClass = `badge-${node.status}`;
+      const statusLabel = node.status === 'online' ? 'Online' : node.status === 'offline' ? 'Offline' : 'Warning';
+
+      return `
+        <div class="popup-content">
+          <div class="popup-header">
+            <span style="font-size:1.2rem;">${typeIcons[node.type]}</span>
+            <div>
+              <div class="popup-title">${node.name}</div>
+              <div style="font-size:0.72rem; color:#7a8ba0;">${node.city}, ${node.country}</div>
+            </div>
+          </div>
+          <div class="popup-row"><span>Tipo</span><span>${node.type.charAt(0).toUpperCase() + node.type.slice(1)}</span></div>
+          <div class="popup-row"><span>Uptime</span><span>${node.uptime}</span></div>
+          <div class="popup-row"><span>Latenza</span><span>${node.latency}</span></div>
+          <div class="popup-row"><span>Versione</span><span>v${node.version}</span></div>
+          <span class="popup-badge ${badgeClass}">● ${statusLabel}</span>
+        </div>`;
+    }
+
+    function renderMarkers(filteredNodes) {
+      markerLayer.clearLayers();
+      filteredNodes.forEach(node => {
+        const marker = L.marker([node.lat, node.lng], {
+          icon: createMarkerIcon(node)
+        });
+
+        marker.bindPopup(createPopupContent(node), {
+          className: 'custom-popup',
+          maxWidth: 280
+        });
+
+        marker.on('click', () => {
+          highlightNode(node.id);
+        });
+
+        marker.addTo(markerLayer);
+        markers[node.id] = marker;
+      });
+    }
+
+    // ─── LISTA NODI SIDEBAR ─────────────────────────────────────────────────────
+    function renderNodeList(filteredNodes) {
+      const list = document.getElementById('nodeList');
+      list.innerHTML = '';
+
+      filteredNodes.forEach(node => {
+        const item = document.createElement('div');
+        item.className = 'node-item';
+        item.id = `node-item-${node.id}`;
+
+        item.innerHTML = `
+          <div class="node-icon" style="background: ${typeColors[node.type]}22; border: 1px solid ${typeColors[node.type]}44;">
+            ${typeIcons[node.type]}
+          </div>
+          <div class="node-info">
+            <div class="node-name">${node.name}</div>
+            <div class="node-meta">${node.city} · ${node.type} · ${node
