@@ -1,88 +1,115 @@
+
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
-const { exec } = require('child_process');
-const util = require('util');
-const execPromise = util.promisify(exec);
+const scannerService = require('../services/scannerService');
 
-// POST /api/scanner/onionscan
-router.post('/onionscan', auth, async (req, res) => {
+// Validazione target onion
+function validateOnionTarget(target) {
+  if (!target) return false;
+  // Accetta formato .onion con o senza http://
+  return /^(http:\/\/)?[a-z2-7]{16,56}\.onion(:\d+)?(\/.*)?$/i.test(target);
+}
+
+// GET /api/scanner/status - Stato del servizio scanner
+router.get('/status', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      service: 'scanner',
+      status: 'operational',
+      capabilities: ['onionscan', 'nmap', 'ssl', 'headers', 'osint', 'full']
+    }
+  });
+});
+
+// POST /api/scanner/onion - Scansione OnionScan
+router.post('/onion', auth, async (req, res) => {
   try {
     const { target } = req.body;
-    if (!target || !target.endsWith('.onion')) {
-      return res.status(400).json({ error: 'Target onion valido richiesto' });
+    if (!validateOnionTarget(target)) {
+      return res.status(400).json({ success: false, error: 'Target .onion non valido' });
     }
-
-    // Usa nmap via proxychains per la scansione delle porte
-    const cmd = `proxychains4 nmap -sT -Pn -p 80,443,22,8080,3000 ${target}`;
-    const { stdout, stderr } = await execPromise(cmd, { timeout: 120000 });
-
-    res.json({
-      success: true,
-      target,
-      scan_results: stdout,
-      errors: stderr
-    });
+    const result = await scannerService.scanOnion(target);
+    res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Errore POST /scanner/onion:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// POST /api/scanner/headers
+// POST /api/scanner/nmap - Scansione Nmap via Tor
+router.post('/nmap', auth, async (req, res) => {
+  try {
+    const { target } = req.body;
+    if (!validateOnionTarget(target)) {
+      return res.status(400).json({ success: false, error: 'Target .onion non valido' });
+    }
+    const result = await scannerService.nmapOnion(target);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Errore POST /scanner/nmap:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/scanner/ssl - Scansione SSL/TLS
+router.post('/ssl', auth, async (req, res) => {
+  try {
+    const { target } = req.body;
+    if (!target) {
+      return res.status(400).json({ success: false, error: 'Target obbligatorio' });
+    }
+    const result = await scannerService.sslScan(target);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Errore POST /scanner/ssl:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/scanner/headers - Analisi headers HTTP
 router.post('/headers', auth, async (req, res) => {
   try {
     const { target } = req.body;
-    if (!target || !target.endsWith('.onion')) {
-      return res.status(400).json({ error: 'Target onion valido richiesto' });
+    if (!validateOnionTarget(target)) {
+      return res.status(400).json({ success: false, error: 'Target .onion non valido' });
     }
-
-    const cmd = `curl --socks5-hostname 127.0.0.1:9050 -I -m 30 http://${target}`;
-    const { stdout, stderr } = await execPromise(cmd, { timeout: 30000 });
-
-    res.json({
-      success: true,
-      target,
-      headers: stdout,
-      errors: stderr
-    });
+    const result = await scannerService.headersScan(target);
+    res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Errore POST /scanner/headers:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// POST /api/scanner/full
+// POST /api/scanner/osint - OSINT Crawl
+router.post('/osint', auth, async (req, res) => {
+  try {
+    const { target } = req.body;
+    if (!validateOnionTarget(target)) {
+      return res.status(400).json({ success: false, error: 'Target .onion non valido' });
+    }
+    const result = await scannerService.osintCrawl(target);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Errore POST /scanner/osint:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/scanner/full - Scansione completa
 router.post('/full', auth, async (req, res) => {
   try {
     const { target } = req.body;
-    if (!target || !target.endsWith('.onion')) {
-      return res.status(400).json({ error: 'Target onion valido richiesto' });
+    if (!validateOnionTarget(target)) {
+      return res.status(400).json({ success: false, error: 'Target .onion non valido' });
     }
-
-    // Esegue nmap + headers
-    const nmapCmd = `proxychains4 nmap -sT -Pn -p 80,443,22 ${target}`;
-    const headersCmd = `curl --socks5-hostname 127.0.0.1:9050 -I -m 30 http://${target}`;
-
-    const [nmapResult, headersResult] = await Promise.all([
-      execPromise(nmapCmd, { timeout: 120000 }),
-      execPromise(headersCmd, { timeout: 30000 })
-    ]);
-
-    res.json({
-      success: true,
-      target,
-      scans: {
-        nmap: {
-          output: nmapResult.stdout,
-          errors: nmapResult.stderr
-        },
-        headers: {
-          output: headersResult.stdout,
-          errors: headersResult.stderr
-        }
-      }
-    });
+    const result = await scannerService.fullScan(target);
+    res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Errore POST /scanner/full:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
