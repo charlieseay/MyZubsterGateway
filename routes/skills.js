@@ -1,86 +1,60 @@
+
 const express = require('express');
 const router = express.Router();
-const Skill = require('../models/Skill');
-const auth = require('../middleware/auth');
+const { authenticateToken } = require('../middleware/auth');
 
-// Applica autenticazione a tutte le route
-router.use(auth);
-
-// GET /api/skills - Lista tutte le skill dell'utente loggato
+// Lettura pubblica
 router.get('/', async (req, res) => {
   try {
-    const skills = await Skill.find({ user: req.user._id });
+    const Skill = require('../models/Skill');
+    const skills = await Skill.find({});
     res.json(skills);
-  } catch (error) {
-    console.error('Errore recupero skills:', error);
-    res.status(500).json({ error: 'Errore nel recupero delle skill' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// GET /api/skills/:id - Dettaglio skill
 router.get('/:id', async (req, res) => {
   try {
+    const Skill = require('../models/Skill');
     const skill = await Skill.findById(req.params.id);
-    if (!skill) {
-      return res.status(404).json({ error: 'Skill non trovata' });
-    }
+    if (!skill) return res.status(404).json({ error: 'Skill non trovata' });
     res.json(skill);
-  } catch (error) {
-    console.error('Errore recupero skill:', error);
-    res.status(500).json({ error: 'Errore nel recupero della skill' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// POST /api/skills - Crea una nuova skill
-router.post('/', async (req, res) => {
+// Scrittura protetta
+router.post('/', authenticateToken, async (req, res) => {
   try {
-    const skillData = {
-      ...req.body,
-      user: req.user._id, // Aggiunge l'utente dal token
-    };
-    const skill = new Skill(skillData);
+    const Skill = require('../models/Skill');
+    const skill = new Skill({ ...req.body, user: req.user.id });
     await skill.save();
     res.status(201).json(skill);
-  } catch (error) {
-    console.error('Errore creazione skill:', error);
-    res.status(400).json({ error: error.message });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
   }
 });
 
-// PUT /api/skills/:id - Aggiorna una skill
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req, res) => {
   try {
-    const skill = await Skill.findById(req.params.id);
-    if (!skill) {
-      return res.status(404).json({ error: 'Skill non trovata' });
-    }
-    if (skill.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorizzato' });
-    }
-    Object.assign(skill, req.body);
-    await skill.save();
+    const Skill = require('../models/Skill');
+    const skill = await Skill.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!skill) return res.status(404).json({ error: 'Skill non trovata' });
     res.json(skill);
-  } catch (error) {
-    console.error('Errore aggiornamento skill:', error);
-    res.status(400).json({ error: error.message });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// DELETE /api/skills/:id - Elimina una skill
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req, res) => {
   try {
-    const skill = await Skill.findById(req.params.id);
-    if (!skill) {
-      return res.status(404).json({ error: 'Skill non trovata' });
-    }
-    if (skill.user.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorizzato' });
-    }
-    await skill.deleteOne();
-    res.json({ success: true, message: 'Skill eliminata' });
-  } catch (error) {
-    console.error('Errore eliminazione skill:', error);
-    res.status(500).json({ error: 'Errore nell\'eliminazione della skill' });
+    const Skill = require('../models/Skill');
+    await Skill.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Skill eliminata' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 

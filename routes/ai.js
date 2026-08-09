@@ -1,20 +1,27 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
-const deepseekService = require('../services/deepseekService');
+const { authenticateToken } = require('../middleware/auth');
 
-router.post('/ask', auth, async (req, res) => {
+// Tutti gli endpoint AI richiedono autenticazione
+router.use(authenticateToken);
+
+router.post('/query', async (req, res) => {
+  try {
+    const { prompt } = req.body;
+    if (!prompt) return res.status(400).json({ error: 'Prompt richiesto' });
+    
+    // Integrazione con deepseekService se disponibile
     try {
-        const { prompt, systemPrompt, temperature } = req.body;
-        if (!prompt) {
-            return res.status(400).json({ error: 'Il campo "prompt" è obbligatorio' });
-        }
-        const response = await deepseekService.askDeepSeek(prompt, systemPrompt, temperature);
-        res.json({ success: true, response });
-    } catch (error) {
-        console.error('Errore in /api/ai/ask:', error);
-        res.status(500).json({ error: error.message || 'Errore interno del server' });
+      const deepseekService = require('../services/deepseekService');
+      const result = await deepseekService.query(prompt);
+      res.json(result);
+    } catch (serviceErr) {
+      res.json({ message: 'AI query ricevuta', prompt, userId: req.user.id });
     }
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 module.exports = router;

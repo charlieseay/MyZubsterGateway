@@ -1,71 +1,29 @@
+
 const express = require('express');
 const router = express.Router();
-const Transaction = require('../models/Transaction');
+const { authenticateToken } = require('../middleware/auth');
 
-// CREATE
-router.post('/', async (req, res) => {
-  try {
-    const transaction = new Transaction(req.body);
-    await transaction.save();
-    res.status(201).json({ success: true, data: transaction });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
-  }
-});
+// Tutti gli endpoint transazioni richiedono autenticazione
+router.use(authenticateToken);
 
-// READ ALL (con filtri)
 router.get('/', async (req, res) => {
   try {
-    const { fromUser, toUser, status, type, limit = 20, page = 1 } = req.query;
-    const query = {};
-    if (fromUser) query.fromUser = fromUser;
-    if (toUser) query.toUser = toUser;
-    if (status) query.status = status;
-    if (type) query.type = type;
-
-    const transactions = await Transaction.find(query)
-      .populate('fromUser', 'username')
-      .populate('toUser', 'username')
-      .populate('order')
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit))
-      .sort({ createdAt: -1 });
-
-    const total = await Transaction.countDocuments(query);
-    res.json({
-      success: true,
-      data: transactions,
-      pagination: { page: parseInt(page), limit: parseInt(limit), total, pages: Math.ceil(total / limit) }
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    const Transaction = require('../models/Transaction');
+    const transactions = await Transaction.find({ user: req.user.id });
+    res.json(transactions);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// READ ONE
 router.get('/:id', async (req, res) => {
   try {
-    const transaction = await Transaction.findById(req.params.id)
-      .populate('fromUser', 'username')
-      .populate('toUser', 'username')
-      .populate('order')
-      .populate('offer')
-      .populate('request');
-    if (!transaction) return res.status(404).json({ success: false, error: 'Transazione non trovata' });
-    res.json({ success: true, data: transaction });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-// UPDATE
-router.put('/:id', async (req, res) => {
-  try {
-    const transaction = await Transaction.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!transaction) return res.status(404).json({ success: false, error: 'Transazione non trovata' });
-    res.json({ success: true, data: transaction });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    const Transaction = require('../models/Transaction');
+    const tx = await Transaction.findById(req.params.id);
+    if (!tx) return res.status(404).json({ error: 'Transazione non trovata' });
+    res.json(tx);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 

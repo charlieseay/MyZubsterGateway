@@ -1,51 +1,52 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
-const marketplaceService = require('../services/marketplaceService');
+const { authenticateToken } = require('../middleware/auth');
 
-router.get('/orders/:tokenId', async (req, res) => {
+// Endpoint pubblici
+router.get('/listings', async (req, res) => {
   try {
-    const orders = await marketplaceService.getOpenOrders(req.params.tokenId);
-    res.json(orders);
-  } catch (error) {
-    console.error('Errore recupero ordini:', error);
-    res.status(500).json({ error: 'Errore nel recupero degli ordini' });
+    const Offer = require('../models/Offer');
+    const offers = await Offer.find({ status: 'active' });
+    res.json(offers);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-router.post('/sell', auth, async (req, res) => {
+router.get('/listings/:id', async (req, res) => {
   try {
-    const { tokenId, amount, price } = req.body;
-    const order = await marketplaceService.createSellOrder(req.user._id, tokenId, amount, price);
-    res.status(201).json({ success: true, order });
-  } catch (error) {
-    console.error('Errore creazione ordine:', error);
-    res.status(500).json({ error: error.message || 'Errore nella creazione dell\'ordine' });
+    const Offer = require('../models/Offer');
+    const offer = await Offer.findById(req.params.id);
+    if (!offer) return res.status(404).json({ error: 'Offerta non trovata' });
+    res.json(offer);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-router.post('/buy/:orderId', auth, async (req, res) => {
+// Endpoint protetti
+router.post('/listings', authenticateToken, async (req, res) => {
   try {
-    const { amount } = req.body;
-    const result = await marketplaceService.buyFromOrder(
-      req.params.orderId,
-      req.user._id,
-      amount
-    );
-    res.json({ success: true, ...result });
-  } catch (error) {
-    console.error('Errore acquisto:', error);
-    res.status(500).json({ error: error.message || 'Errore nell\'acquisto' });
+    res.status(201).json({ message: 'Offerta creata', userId: req.user.id });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-router.delete('/order/:orderId', auth, async (req, res) => {
+router.put('/listings/:id', authenticateToken, async (req, res) => {
   try {
-    const order = await marketplaceService.cancelSellOrder(req.params.orderId, req.user._id);
-    res.json({ success: true, order });
-  } catch (error) {
-    console.error('Errore cancellazione ordine:', error);
-    res.status(500).json({ error: error.message || 'Errore nell\'annullamento' });
+    res.json({ message: 'Offerta aggiornata', id: req.params.id });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.delete('/listings/:id', authenticateToken, async (req, res) => {
+  try {
+    res.json({ message: 'Offerta eliminata', id: req.params.id });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 

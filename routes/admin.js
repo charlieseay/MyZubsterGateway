@@ -1,24 +1,25 @@
-// routes/admin.js
+
 const express = require('express');
 const router = express.Router();
-const adminController = require('../controllers/adminController');
-const { authenticate } = require('../middleware/auth');
-const { authorizeAdmin, logAdminAction } = require('../middleware/admin');
+const { authenticateToken } = require('../middleware/auth');
+const adminMiddleware = require('../middleware/admin');
 
-// Applica autenticazione e autorizzazione a tutte le route admin
-router.use(authenticate);
-router.use(authorizeAdmin);
+// Tutti gli endpoint admin richiedono autenticazione + ruolo admin
+router.use(authenticateToken);
+router.use(adminMiddleware);
 
-// Dashboard
-router.get('/dashboard', adminController.getDashboardStats);
+router.get('/dashboard', (req, res) => {
+  res.json({ message: 'Admin dashboard', user: req.user });
+});
 
-// Ordini
-router.get('/orders', adminController.getAllOrders);
-router.put('/orders/:orderId', logAdminAction('Aggiornamento ordine'), adminController.updateOrder);
-router.delete('/orders/:orderId', logAdminAction('Eliminazione ordine'), adminController.deleteOrder);
-
-// Utenti
-router.get('/users', adminController.getAllUsers);
-router.put('/users/:userId/promote', logAdminAction('Promozione utente'), adminController.promoteUser);
+router.get('/users', async (req, res) => {
+  try {
+    const User = require('../models/User');
+    const users = await User.find({}, '-password');
+    res.json(users);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 
 module.exports = router;

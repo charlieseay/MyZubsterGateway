@@ -1,78 +1,54 @@
+
 const express = require('express');
 const router = express.Router();
-const Review = require('../models/Review');
+const { authenticateToken } = require('../middleware/auth');
 
-// CREATE
-router.post('/', async (req, res) => {
-  try {
-    const review = new Review(req.body);
-    await review.save();
-    res.status(201).json({ success: true, data: review });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
-  }
-});
-
-// READ ALL
+// Lettura pubblica
 router.get('/', async (req, res) => {
   try {
-    const { toUser, rating, limit = 20, page = 1 } = req.query;
-    const query = { isPublic: true };
-    if (toUser) query.toUser = toUser;
-    if (rating) query.rating = parseInt(rating);
-
-    const reviews = await Review.find(query)
-      .populate('fromUser', 'username firstName lastName')
-      .populate('toUser', 'username firstName lastName')
-      .populate('order')
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit))
-      .sort({ createdAt: -1 });
-
-    const total = await Review.countDocuments(query);
-    res.json({
-      success: true,
-      data: reviews,
-      pagination: { page: parseInt(page), limit: parseInt(limit), total, pages: Math.ceil(total / limit) }
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    const Review = require('../models/Review');
+    const reviews = await Review.find({});
+    res.json(reviews);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// READ ONE
 router.get('/:id', async (req, res) => {
   try {
-    const review = await Review.findById(req.params.id)
-      .populate('fromUser', 'username firstName lastName')
-      .populate('toUser', 'username firstName lastName')
-      .populate('order');
-    if (!review) return res.status(404).json({ success: false, error: 'Recensione non trovata' });
-    res.json({ success: true, data: review });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    const Review = require('../models/Review');
+    const review = await Review.findById(req.params.id);
+    if (!review) return res.status(404).json({ error: 'Recensione non trovata' });
+    res.json(review);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// UPDATE
-router.put('/:id', async (req, res) => {
+// Scrittura protetta
+router.post('/', authenticateToken, async (req, res) => {
   try {
-    const review = await Review.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!review) return res.status(404).json({ success: false, error: 'Recensione non trovata' });
-    res.json({ success: true, data: review });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    const Review = require('../models/Review');
+    const review = new Review({ ...req.body, author: req.user.id });
+    await review.save();
+    res.status(201).json(review);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
   }
 });
 
-// DELETE
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req, res) => {
   try {
-    const review = await Review.findByIdAndDelete(req.params.id);
-    if (!review) return res.status(404).json({ success: false, error: 'Recensione non trovata' });
-    res.json({ success: true, message: 'Recensione eliminata con successo' });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    const Review = require('../models/Review');
+    const review = await Review.findById(req.params.id);
+    if (!review) return res.status(404).json({ error: 'Recensione non trovata' });
+    if (review.author.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Non autorizzato' });
+    }
+    await review.remove();
+    res.json({ message: 'Recensione eliminata' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 

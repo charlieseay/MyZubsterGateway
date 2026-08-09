@@ -1,53 +1,43 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
-const User = require('../models/User');
-const TokenHolding = require('../models/TokenHolding');
+const { authenticateToken } = require('../middleware/auth');
 
-// GET /api/users/me/reputation - Reputazione utente
-router.get('/me/reputation', auth, async (req, res) => {
+// Profilo pubblico
+router.get('/:id/profile', async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('reputationScore completedTrades rating username');
-    res.json({ success: true, user });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const User = require('../models/User');
+    const user = await User.findById(req.params.id, '-password -email');
+    if (!user) return res.status(404).json({ error: 'Utente non trovato' });
+    res.json(user);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// GET /api/users/me/value - Valore totale
-router.get('/me/value', auth, async (req, res) => {
+// Endpoint protetti
+router.get('/me', authenticateToken, async (req, res) => {
   try {
-    const holdings = await TokenHolding.find({ user: req.user._id }).populate('token');
-
-    let totalValue = 0;
-    holdings.forEach(h => totalValue += h.amount * h.token.tokenPrice);
-    nfts.forEach(n => totalValue += n.value || 0);
-
-    res.json({
-      success: true,
-      totalValue,
-      holdings: holdings.map(h => ({
-        token: h.token.symbol,
-        amount: h.amount,
-        value: h.amount * h.token.tokenPrice
-      })),
-      nfts: nfts.map(n => ({ name: n.name, value: n.value }))
-    });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const User = require('../models/User');
+    const user = await User.findById(req.user.id, '-password');
+    if (!user) return res.status(404).json({ error: 'Utente non trovato' });
+    res.json(user);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// GET /api/users/leaderboard - Classifica
-router.get('/leaderboard', async (req, res) => {
+router.put('/me', authenticateToken, async (req, res) => {
   try {
-    const users = await User.find()
-      .sort({ reputationScore: -1 })
-      .limit(10)
-      .select('username reputationScore');
-    res.json({ success: true, users });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const User = require('../models/User');
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { $set: req.body },
+      { new: true, select: '-password' }
+    );
+    res.json(user);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 

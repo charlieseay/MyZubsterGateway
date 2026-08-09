@@ -1,37 +1,42 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
-const tariService = require('../services/tariService');
+const { authenticateToken } = require('../middleware/auth');
+const { getBalance, mintNFT, createEscrow } = require('../services/tariService');
 
-// GET /api/tari/balance
-router.get('/balance', auth, async (req, res) => {
+// Tutti gli endpoint Tari richiedono autenticazione
+router.use(authenticateToken);
+
+router.get('/balance', async (req, res) => {
   try {
-    const balance = await tariService.getBalance();
-    res.json({ success: true, balance });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const balance = await getBalance();
+    res.json(balance);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// POST /api/tari/nft/mint
-router.post('/nft/mint', auth, async (req, res) => {
+router.post('/mint-nft', async (req, res) => {
   try {
-    const { name, description, metadata } = req.body;
-    const nft = await tariService.mintNFT(name, description, req.user._id.toString(), metadata || {});
-    res.status(201).json({ success: true, nft });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const { name, description, owner, metadata } = req.body;
+    if (!name || !owner) return res.status(400).json({ error: 'name e owner richiesti' });
+    const result = await mintNFT(name, description, owner, metadata || {});
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
-// POST /api/tari/escrow
-router.post('/escrow', auth, async (req, res) => {
+router.post('/escrow', async (req, res) => {
   try {
     const { amount, buyer, seller, arbiter } = req.body;
-    const escrow = await tariService.createEscrow(amount, buyer, seller, arbiter);
-    res.status(201).json({ success: true, escrow });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!amount || !buyer || !seller) {
+      return res.status(400).json({ error: 'amount, buyer e seller richiesti' });
+    }
+    const result = await createEscrow(amount, buyer, seller, arbiter);
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 

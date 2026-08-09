@@ -1,18 +1,13 @@
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
+const { authenticateToken } = require('../middleware/auth');
 
-// POST /api/osint/scan
-router.post('/scan', auth, async (req, res) => {
-  try {
-    const { target } = req.body;
-    if (!target || !target.endsWith('.onion')) {
-      return res.status(400).json({ error: 'Target onion valido richiesto' });
-    }
-    res.json({ success: true, message: 'OSINT scan avviato su ' + target });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+// Tutti gli endpoint OSINT richiedono autenticazione
+router.use(authenticateToken);
+
+router.get('/status', (req, res) => {
+  res.json({ status: 'OSINT service online', user: req.user });
 });
 
 module.exports = router;
