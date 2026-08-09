@@ -1,24 +1,45 @@
+
 const express = require('express');
 const router = express.Router();
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./swagger');
 
-// Solo bookings per ora
-const bookingRoutes = require('./bookings');
+/**
+ * @route GET /api/v1/docs
+ * @desc Documentazione API Interattiva (Swagger UI)
+ * @access Public
+ */
+router.use('/docs', swaggerUi.serve);
+router.get('/docs', swaggerUi.setup(swaggerSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'API Documentazione Interattiva',
+  swaggerOptions: {
+    persistAuthorization: true,
+    displayRequestDuration: true,
+    filter: true,
+    showExtensions: true,
+    tryItOutEnabled: true
+  }
+}));
 
-// Mount routes
-router.use('/bookings', bookingRoutes);
+/**
+ * @route GET /api/v1/docs.json
+ * @desc Specifica OpenAPI in formato JSON
+ * @access Public
+ */
+router.get('/docs.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
+});
 
-// Health check per API v1
+/**
+ * @route GET /api/v1/health
+ * @desc Health check endpoint
+ * @access Public
+ */
 router.get('/health', (req, res) => {
-  res.json({ status: 'ok', version: 'v1', timestamp: new Date().toISOString() });
-});
-
-// Root route per API v1
-router.get('/', (req, res) => {
   res.json({
-    success: true,
-    message: 'MyZubster API v1',
-    endpoints: ['/bookings', '/bookings/history/:userId', '/health']
-  });
-});
-
-module.exports = router;
+    status: 'ok',
+    version: '1.0.0',
+    timestamp: new Date().toISOString(),
+    docs: '/api/v1/docs'
