@@ -1,0 +1,781 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyZubster Ecosystem – Dashboard Unificata</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a2e;
+      --surface2: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #e0e0e0;
+      --text-muted: #888;
+      --success: #00c896;
+      --warning: #f5a623;
+      --danger: #e94560;
+      --border: #2a2a4a;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--surface2), var(--accent2));
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .status-badge {
+      background: var(--success);
+      color: #000;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #c73652; transform: translateY(-1px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: flex;
+      min-height: calc(100vh - 64px);
+    }
+
+    /* ── SIDEBAR ── */
+    nav.sidebar {
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 0;
+      flex-shrink: 0;
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+
+    .nav-section {
+      padding: 0.5rem 1rem 0.25rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+      font-size: 0.9rem;
+    }
+
+    .nav-item:hover {
+      background: rgba(233,69,96,0.1);
+      border-left-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-item.active {
+      background: rgba(233,69,96,0.15);
+      border-left-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    /* ── MAIN CONTENT ── */
+    main {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .page-header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-change {
+      font-size: 0.8rem;
+    }
+
+    .positive { color: var(--success); }
+    .negative { color: var(--danger); }
+    .neutral { color: var(--text-muted); }
+
+    .stat-icon {
+      float: right;
+      font-size: 2rem;
+      opacity: 0.3;
+      margin-top: -2.25rem;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* ── GRID LAYOUTS ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .badge-success { background: rgba(0,200,150,0.15); color: var(--success); }
+    .badge-warning { background: rgba(245,166,35,0.15); color: var(--warning); }
+    .badge-danger  { background: rgba(233,69,96,0.15);  color: var(--danger); }
+    .badge-info    { background: rgba(15,52,96,0.4);    color: #6eb5ff; }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar {
+      background: var(--border);
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--warning));
+      transition: width 0.6s ease;
+    }
+
+    /* ── FORM ELEMENTS ── */
+    .form-group { margin-bottom: 1rem; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ── ACTIVITY FEED ── */
+    .activity-item {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .activity-content { flex: 1; }
+    .activity-title { font-size: 0.875rem; }
+    .activity-time { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── SCANNER TERMINAL ── */
+    .terminal {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      height: 240px;
+      overflow-y: auto;
+      color: var(--success);
+    }
+
+    .terminal-line { margin-bottom: 4px; }
+    .terminal-line.error { color: var(--danger); }
+    .terminal-line.warn  { color: var(--warning); }
+    .terminal-line.info  { color: #6eb5ff; }
+
+    /* ── TOKEN CARD ── */
+    .token-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      transition: all 0.2s;
+    }
+
+    .token-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .token-symbol {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .token-name { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem; }
+
+    .token-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.75rem;
+    }
+
+    /* ── CHART PLACEHOLDER ── */
+    .chart-area {
+      background: var(--surface2);
+      border-radius: 8px;
+      height: 180px;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    .chart-bar {
+      flex: 1;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+      border-radius: 4px 4px 0 0;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+      cursor: pointer;
+    }
+
+    .chart-bar:hover { opacity: 1; }
+
+    /* ── REPUTATION ── */
+    .rep-score {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--success);
+      line-height: 1;
+    }
+
+    .stars { color: var(--warning); font-size: 1.2rem; letter-spacing: 2px; }
+
+    /* ── NOTIFICATION ── */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--success);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.3s ease;
+      min-width: 280px;
+    }
+
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warn  { border-left-color: var(--warning); }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to   { transform: translateX(0);   opacity: 1; }
+    }
+
+    /* ── LOADING ── */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ESCROW TIMELINE ── */
+    .timeline { position: relative; padding-left: 1.5rem; }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 1.25rem;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -1.5rem;
+      top: 4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent2);
+      border: 2px solid var(--accent);
+    }
+
+    .timeline-dot.done { background: var(--success); border-color: var(--success); }
+
+    .timeline-title { font-size: 0.875rem; font-weight: 600; }
+    .timeline-sub   { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav.sidebar { display: none; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧅</div>
+    MyZubster
+  </div>
+  <div class="header-actions">
+    <span class="status-badge">● LIVE</span>
+    <span id="tor-status" style="font-size:0.8rem; color: var(--text-muted);">Tor: checking…</span>
+    <button class="btn btn-outline" onclick="showToast('Wallet copiato!', 'success')">💰 Wallet</button>
+    <button class="btn btn-primary" onclick="navigate('marketplace')">+ Nuova Offerta</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ══════════════════ SIDEBAR ══════════════════ -->
+  <nav class="sidebar">
+    <div class="nav-section">Principale</div>
+    <div class="nav-item active" onclick="navigate('overview')">
+      <span class="nav-icon">🏠</span> Overview
+    </div>
+    <div class="nav-item" onclick="navigate('marketplace')">
+      <span class="nav-icon">🛒</span> Marketplace
+      <span class="nav-badge">12</span>
+    </div>
+    <div class="nav-item" onclick="navigate('tokens')">
+      <span class="nav-icon">🪙</span> Token
+    </div>
+    <div class="nav-item" onclick="navigate('escrow')">
+      <span class="nav-icon">🔐</span> Escrow
+      <span class="nav-badge">3</span>
+    </div>
+
+    <div class="nav-section" style="margin-top:1rem;">Sicurezza</div>
+    <div class="nav-item" onclick="navigate('scanner')">
+      <span class="nav-icon">🔍</span> Scanner
+    </div>
+    <div class="nav-item" onclick="navigate('osint')">
+      <span class="nav-icon">🕵️</span> OSINT
+    </div>
+
+    <div class="nav-section" style="margin-top:1rem;">Account</div>
+    <div class="nav-item" onclick="navigate('reputation')">
+      <span class="nav-icon">⭐</span> Reputazione
+    </div>
+    <div class="nav-item" onclick="navigate('payments')">
+      <span class="nav-icon">💳</span> Pagamenti
+    </div>
+    <div class="nav-item" onclick="navigate('settings')">
+      <span class="nav-icon">⚙️</span> Impostazioni
+    </div>
+  </nav>
+
+  <!-- ══════════════════ MAIN ══════════════════ -->
+  <main>
+
+    <!-- ── OVERVIEW ── -->
+    <div id="page-overview" class="page active">
+      <div class="page-header">
+        <h1>Dashboard Unificata 🧅</h1>
+        <p>Benvenuto nell'ecosistema MyZubster – Monero · Tari · Token · Marketplace</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Saldo XMR</div>
+          <div class="stat-value" id="xmr-balance">0.000</div>
+          <div class="stat-change neutral">≈ $0.00 USD</div>
+          <div class="stat-icon">💰</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ordini Attivi</div>
+          <div class="stat-value" id="active-orders">0</div>
+          <div class="stat-change positive">↑ +2 oggi</div>
+          <div class="stat-icon">📦</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Escrow Aperti</div>
+          <div class="stat-value" id="open-escrow">0</div>
+          <div class="stat-change neutral">In attesa</div>
+          <div class="stat-icon">🔐</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Reputazione</div>
+          <div class="stat-value positive" id="rep-score">98%</div>
+          <div class="stat-change positive">↑ +1.2%</div>
+          <div class="stat-icon">⭐</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Attività recente -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Attività Recente</span>
+            <span style="font-size:0.8rem; color:var(--text-muted);">Ultimi 24h</span>
+          </div>
+          <div id="activity-feed">
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--success)"></div>
+              <div class="activity-content">
+                <div class="activity-title">Ordine #1042 completato</div>
+                <div class="activity-time">2 min fa · +0.042 XMR</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--warning)"></div>
+              <div class="activity-content">
+                <div class="activity-title">Escrow #88 in attesa di conferma</div>
+                <div class="activity-time">18 min fa · 0.15 XMR bloccati</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--accent)"></div>
+              <div class="activity-content">
+                <div class="activity-title">Token ZUBS acquistato – 500 unità</div>
+                <div class="activity-time">1h fa · wallet aggiornato</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:#6eb5ff"></div>
+              <div class="activity-content">
+                <div class="activity-title">Scanner completato su target.onion</div>
+                <div class="activity-time">3h fa · 0 vulnerabilità critiche</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--success)"></div>
+              <div class="activity-content">
+                <div class="activity-title">Nuova recensione 5★ ricevuta</div>
+                <div class="activity-time">5h fa · reputazione aggiornata</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Volume transazioni (chart) -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Volume Transazioni (7gg)</span>
+            <span class="badge badge-success">XMR</span>
+          </div>
+          <div class="chart-area" id="volume-chart">
+            <!-- generato da JS -->
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted); margin-top:8px;" id="chart-labels"></div>
+        </div>
+      </div>
+
+      <!-- Servizi Ecosistema -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Servizi Ecosistema</span>
+        </div>
+        <div class="grid-3">
+          <div class="token-card" onclick="navigate('marketplace')">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🛒</div>
+            <div class="token-symbol" style="font-size:1.1rem;">Marketplace</div>
+            <div class="token-name">Compra e vendi in sicurezza via Tor</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:78%"></div></div>
+            <div class="token-meta"><span>12 offerte attive</span><span class="positive">↑ attivo</span></div>
+          </div>
+          <div class="token-card" onclick="navigate('tokens')">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🪙</div>
+            <div class="token-symbol" style="font-size:1.1rem;">Token Platform</div>
+            <div class="token-name">Emetti e scambia token personalizzati</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:55%"></div></div>
+            <div class="token-meta"><span>4 token attivi</span><span class="positive">↑ attivo</span></div>
+          </div>
+          <div class="token-card" onclick="navigate('escrow')">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🔐</div>
+            <div class="token-symbol" style="font-size:1.1rem;">Escrow Tari</div>
+            <div class="token-name">Multi-sig escrow con arbitro decentralizzato</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+            <div class="token-meta"><span>3 aperti</span><span class="warning">● in attesa</span></div>
+          </div>
+          <div class="token-card" onclick="navigate('scanner')">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🔍</div>
+            <div class="token-symbol" style="font-size:1.1rem;">Scanner Onion</div>
+            <div class="token-name">OnionScan, Nmap, SSL, Headers analyzer</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:90%"></div></div>
+            <div class="token-meta"><span>Pronto</span><span class="positive">● online</span></div>
+          </div>
+          <div class="token-card" onclick="navigate('osint')">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🕵️</div>
+            <div class="token-symbol" style="font-size:1.1rem;">OSINT Crawler</div>
+            <div class="token-name">Estrazione BTC/XMR wallet da siti .onion</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div>
+            <div class="token-meta"><span>Tor: attivo</span><span class="positive">● online</span></div>
+          </div>
+          <div class="token-card" onclick="navigate('reputation')">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">⭐</div>
+            <div class="token-symbol" style="font-size:1.1rem;">Reputazione NFT</div>
+            <div class="token-name">Sistema reputazione on-chain via Tari</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:98%"></div></div>
+            <div class="token-meta"><span>Score: 98%</span><span class="positive">↑ eccellente</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MARKETPLACE ── -->
+    <div id="page-marketplace" class="page">
+      <div class="page-header">
+        <h1>Marketplace 🛒</h1>
+        <p>Offerte e richieste anonime via rete Tor · pagamento in Monero</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="
