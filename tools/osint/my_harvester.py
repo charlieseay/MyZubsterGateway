@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """
 My DeepWebHarvester - Scraping OSINT di siti onion
@@ -6,12 +7,18 @@ My DeepWebHarvester - Scraping OSINT di siti onion
 import re
 import json
 import time
+import os
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 
-TARGET = "http://awazonsnag7pv4jxhfeiw37nuibg3gibokou2sawcgucapt3d2tyggid.onion"
-PROXY = {'http': 'socks5h://127.0.0.1:9050', 'https': 'socks5h://127.0.0.1:9050'}
+TARGET = os.environ.get("HARVESTER_TARGET", "http://awazonsnag7pv4jxhfeiw37nuibg3gibokou2sawcgucapt3d2tyggid.onion")
+PROXY_HOST = os.environ.get("TOR_PROXY_HOST", "127.0.0.1")
+PROXY_PORT = os.environ.get("TOR_PROXY_PORT", "9050")
+PROXY = {
+    'http': f'socks5h://{PROXY_HOST}:{PROXY_PORT}',
+    'https': f'socks5h://{PROXY_HOST}:{PROXY_PORT}'
+}
 
 def harvest(url, depth=1):
     visited = set()
@@ -59,5 +66,6 @@ if __name__ == "__main__":
     print(f"💰 BTC: {len(data['btc'])}")
     print(f"💰 XMR: {len(data['xmr'])}")
     print(f"🔗 Link: {len(data['links'])}")
-    with open('/tmp/my_harvest.json', 'w') as f:
+    output_path = os.environ.get("HARVEST_OUTPUT", '/tmp/my_harvest.json')
+    with open(output_path, 'w') as f:
         json.dump(data, f, indent=2)
